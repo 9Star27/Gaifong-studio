@@ -22,7 +22,8 @@
     #posterCanvas { cursor: grab; display: block; width: 100%; height: auto; touch-action: none; }
     #posterCanvas:active { cursor: grabbing; }
     /* Crucial for iOS Safari long-press save to Photos */
-    #exportedImg {
+    #exportedImg,
+    #exportedGifImg {
       user-select: auto !important;
       -webkit-user-select: auto !important;
       -webkit-touch-callout: default !important;
@@ -97,13 +98,34 @@
             <canvas id="posterCanvas" width="1080" height="1080"></canvas>
           </div>
 
-          <!-- Quick Mode Toggle: Move Photo vs Edit Stickers + Clear Stickers -->
+          <!-- Compact Video Control Bar (Shown automatically when canvas has a video) -->
+          <div id="videoControlBar" class="hidden p-2.5 rounded-xl bg-[#1E344B] text-[#FDF8EE] space-y-2 shadow-sm">
+            <div class="flex items-center gap-2">
+              <button id="btnVideoPlayPause" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#F4B844] text-[#1E344B] text-[11px] font-black shrink-0 active:scale-95">⏸️ 暫停</button>
+              <input id="rngVideoSeek" type="range" min="0" max="1000" value="0" class="flex-1 accent-[#F4B844] cursor-pointer" />
+              <span id="lblVideoTime" class="text-[10px] font-mono font-bold text-[#FDF8EE]/90 shrink-0">0.0s / 0.0s</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span id="lblVideoStart" class="text-[#FDF8EE]/80 font-bold">📍 拖曳時間軸可揀封面 / 輸出起點：0.0s</span>
+              <div class="inline-flex items-center gap-1">
+                <span class="text-[#FDF8EE]/75 font-bold">輸出時長：</span>
+                <button type="button" data-dur="3" class="dur-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-white/15 text-[#FDF8EE] hover:bg-white/25 transition">3秒</button>
+                <button type="button" data-dur="5" class="dur-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#F4B844] text-[#1E344B] transition">5秒</button>
+                <button type="button" data-dur="8" class="dur-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-white/15 text-[#FDF8EE] hover:bg-white/25 transition">8秒</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Mode Toggle: Move Photo vs Edit Stickers + Sticker Motion + Clear Stickers -->
           <div class="flex flex-wrap items-center justify-between gap-1.5 bg-[#FDF8EE] p-1.5 rounded-xl border border-[#1E344B]/12">
             <div class="inline-flex gap-1">
               <button type="button" data-touch-mode="sticker" class="touch-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#1E344B] text-white transition">✨ 編輯貼紙</button>
               <button type="button" data-touch-mode="photo" class="touch-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-[#1E344B] hover:bg-white transition">🖼️ 移動相片</button>
             </div>
-            <button id="btnClearStickers" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-[#1E344B]/15 text-[11px] font-bold text-rose-600 active:scale-95">🧹 清空貼紙 (<span id="activeStickerCount">0</span>)</button>
+            <div class="inline-flex items-center gap-1">
+              <button id="btnQuickStickerAnim" type="button" class="px-2 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-[#1E344B]/15 text-[11px] font-extrabold text-[#1E344B] active:scale-95 transition">✨ 微動：關</button>
+              <button id="btnClearStickers" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-[#1E344B]/15 text-[11px] font-bold text-rose-600 active:scale-95">🧹 清空 (<span id="activeStickerCount">0</span>)</button>
+            </div>
           </div>
 
           <!-- SELECTED STICKER INSPECTOR BAR (Shown whenever a sticker is selected) -->
@@ -163,7 +185,7 @@
           </div>
 
           <button id="btnMainExport" type="button" class="w-full py-3 rounded-xl bg-[#1E344B] hover:bg-[#2A4663] text-[#FDF8EE] font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]">
-            <span>📤</span><span>匯出 / 儲存圖片 (Export Image)</span>
+            <span>📤</span><span>匯出圖片 / 短片 / GIF (Export)</span>
           </button>
         </div>
       </div>
@@ -210,24 +232,24 @@
       <div id="tab-content" class="tab-panel hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-black text-[#1E344B]">📷 上傳真實相片</h3>
+            <h3 class="text-sm font-black text-[#1E344B]">📷 上傳真實相片 / 影片 / GIF</h3>
             <div class="flex gap-1.5">
-              <button id="btnRemovePhoto0" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">移除相片 1</button>
-              <button id="btnRemovePhoto1" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">移除相片 2</button>
+              <button id="btnRemovePhoto0" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">移除素材 1</button>
+              <button id="btnRemovePhoto1" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">移除素材 2</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label for="photoInput0" class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-[#1E344B]/25 bg-[#FDF8EE]/70 hover:bg-[#FFF6E5] cursor-pointer text-center transition">
               <span class="text-2xl mb-1">🖼️</span>
-              <span class="text-xs font-extrabold text-[#1E344B]">上傳主相片 (Photo 1)</span>
-              <span class="text-[10px] text-slate-500 mt-0.5">點擊從手機相簿或電腦揀選</span>
-              <input id="photoInput0" type="file" accept="image/*" class="hidden" />
+              <span class="text-xs font-extrabold text-[#1E344B]">上傳主相片 / 影片 / GIF</span>
+              <span class="text-[10px] text-slate-500 mt-0.5">支援相片、MP4/MOV/WebM 短片及動態 GIF</span>
+              <input id="photoInput0" type="file" accept="image/*,video/*,.gif" class="hidden" />
             </label>
             <label id="photoLabel1" for="photoInput1" class="hidden flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-[#1E344B]/25 bg-[#FDF8EE]/70 hover:bg-[#FFF6E5] cursor-pointer text-center transition">
               <span class="text-2xl mb-1">🌆</span>
-              <span class="text-xs font-extrabold text-[#1E344B]">上傳對比相片 (Photo 2)</span>
-              <span class="text-[10px] text-slate-500 mt-0.5">雙圖對比模式專用</span>
-              <input id="photoInput1" type="file" accept="image/*" class="hidden" />
+              <span class="text-xs font-extrabold text-[#1E344B]">上傳對比相片 / 影片 / GIF</span>
+              <span class="text-[10px] text-slate-500 mt-0.5">雙圖對比模式專用（支援相片/影片/GIF）</span>
+              <input id="photoInput1" type="file" accept="image/*,video/*,.gif" class="hidden" />
             </label>
           </div>
         </div>
@@ -300,6 +322,18 @@
             <p class="text-[11px] text-slate-500 mt-0.5">可無限次點擊新增，加入後直接喺畫布拖曳位置，或用畫布下方工具列調整大細、旋轉同白邊！</p>
           </div>
 
+          <!-- Sticker Gentle Motion Toggle -->
+          <label for="chkStickerAnim" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FFF4D6]/80 border border-[#F4B844]/70 cursor-pointer select-none">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-[#1E344B]">✨ 貼紙輕微動態（搖擺/浮動）</div>
+              <p class="text-[11px] text-amber-950/80 mt-0.5">開啟後所有貼紙會隨時間柔和擺動浮動，純靜態相片也能匯出動態短片或 GIF！</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="lblStickerAnimState" class="text-[11px] font-extrabold text-slate-500">已關閉</span>
+              <input id="chkStickerAnim" type="checkbox" class="w-5 h-5 accent-[#1E344B] cursor-pointer rounded" />
+            </div>
+          </label>
+
           <!-- Category Filter Pills -->
           <div id="stickerCatBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
             <button type="button" data-scat="all" class="scat-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1E344B] text-white shrink-0">全部</button>
@@ -325,37 +359,136 @@
     </section>
   </main>
 
-  <!-- ==================== EXPORT MODAL (MOBILE BULLETPROOF) ==================== -->
+  <!-- ==================== EXPORT MODAL (IMAGE / VIDEO / GIF) ==================== -->
   <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
-    <div class="bg-white rounded-3xl w-full max-w-md max-h-[94vh] overflow-y-auto p-4 sm:p-5 border-2 border-[#1E344B] shadow-2xl">
-      <div class="flex items-center justify-between mb-2.5">
-        <h3 class="text-base font-black text-[#1E344B]">✨ 圖片已準備好！(Ready to Save)</h3>
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[94vh] overflow-y-auto p-4 sm:p-5 border-2 border-[#1E344B] shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-[#1E344B]">📤 匯出作品 (Export Studio)</h3>
         <button id="btnCloseExport" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-[#1E344B]">✕</button>
       </div>
 
-      <div class="bg-[#FFF4D6] border-2 border-[#F4B844] rounded-xl p-2.5 mb-3 text-center">
-        <p class="text-xs sm:text-sm font-black text-[#1E344B]">📱 手機用戶請直接【長按上方圖片】→ 儲存到相片</p>
-        <p class="text-[11px] text-amber-900 mt-0.5">Long-press the image below → Save to Photos</p>
+      <!-- 3 Export Mode Tabs -->
+      <div class="grid grid-cols-3 gap-1 bg-[#F4EFE6] p-1 rounded-2xl border border-[#1E344B]/10">
+        <button type="button" data-exp-mode="image" class="exp-mode-btn py-2 px-1 rounded-xl text-xs font-extrabold bg-[#1E344B] text-white transition">🖼️ 靜態圖片</button>
+        <button type="button" data-exp-mode="video" class="exp-mode-btn py-2 px-1 rounded-xl text-xs font-extrabold text-[#1E344B] transition">🎬 輸出短片</button>
+        <button type="button" data-exp-mode="gif" class="exp-mode-btn py-2 px-1 rounded-xl text-xs font-extrabold text-[#1E344B] transition">🎞️ 輸出 GIF</button>
       </div>
 
-      <div class="rounded-xl overflow-hidden border-2 border-[#1E344B]/15 bg-[#FDF8EE] mb-3">
-        <img id="exportedImg" alt="gaifong.guide poster" class="w-full h-auto block" />
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 mb-3">
-        <div class="grid grid-cols-2 gap-1 bg-[#F4EFE6] p-1 rounded-xl">
-          <button type="button" data-fmt="png" class="fmt-btn py-1.5 rounded-lg text-xs font-extrabold bg-[#1E344B] text-white">PNG 高清</button>
-          <button type="button" data-fmt="jpg" class="fmt-btn py-1.5 rounded-lg text-xs font-extrabold text-[#1E344B]">JPG 輕量</button>
+      <!-- EXPORT MODE 1: STATIC IMAGE (PNG / JPG) -->
+      <div id="expPanel-image" class="exp-panel space-y-3">
+        <div class="bg-[#FFF4D6] border-2 border-[#F4B844] rounded-xl p-2.5 text-center">
+          <p class="text-xs sm:text-sm font-black text-[#1E344B]">📱 手機用戶請直接【長按下方圖片】→ 儲存到相片</p>
+          <p class="text-[11px] text-amber-900 mt-0.5">影片停喺邊一格就會截取該格畫面 (Long-press to Save)</p>
         </div>
-        <div class="grid grid-cols-2 gap-1 bg-[#F4EFE6] p-1 rounded-xl">
-          <button type="button" data-res="1080" class="res-btn py-1.5 rounded-lg text-xs font-extrabold bg-[#1E344B] text-white">1080px</button>
-          <button type="button" data-res="2160" class="res-btn py-1.5 rounded-lg text-xs font-extrabold text-[#1E344B]">2160px (2x)</button>
+
+        <div class="rounded-xl overflow-hidden border-2 border-[#1E344B]/15 bg-[#FDF8EE]">
+          <img id="exportedImg" alt="gaifong.guide poster" class="w-full h-auto block" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-1 bg-[#F4EFE6] p-1 rounded-xl">
+            <button type="button" data-fmt="png" class="fmt-btn py-1.5 rounded-lg text-xs font-extrabold bg-[#1E344B] text-white">PNG 高清</button>
+            <button type="button" data-fmt="jpg" class="fmt-btn py-1.5 rounded-lg text-xs font-extrabold text-[#1E344B]">JPG 輕量</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 bg-[#F4EFE6] p-1 rounded-xl">
+            <button type="button" data-res="1080" class="res-btn py-1.5 rounded-lg text-xs font-extrabold bg-[#1E344B] text-white">1080px</button>
+            <button type="button" data-res="2160" class="res-btn py-1.5 rounded-lg text-xs font-extrabold text-[#1E344B]">2160px (2x)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btnNativeShare" type="button" class="py-3 px-4 rounded-xl bg-[#E55347] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">📲 系統分享 / 存相簿</button>
+          <button id="btnDirectDownload" type="button" class="py-3 px-4 rounded-xl bg-[#4C9199] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">⬇️ 直接下載檔案</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button id="btnNativeShare" type="button" class="py-3 px-4 rounded-xl bg-[#E55347] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">📲 系統分享 / 存相簿</button>
-        <button id="btnDirectDownload" type="button" class="py-3 px-4 rounded-xl bg-[#4C9199] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">⬇️ 直接下載檔案</button>
+      <!-- EXPORT MODE 2: SHORT VIDEO (MP4 / WebM) -->
+      <div id="expPanel-video" class="exp-panel hidden space-y-3">
+        <div class="p-3 rounded-xl bg-[#EEF6FB] border border-[#4C9199]/40 text-xs text-[#1E344B] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black">🎬 錄製短片時長 (30fps 高清)</span>
+            <div class="inline-flex gap-1 bg-white p-0.5 rounded-lg border border-[#1E344B]/15">
+              <button type="button" data-dur="3" class="dur-btn px-2.5 py-1 rounded-md text-xs font-extrabold text-[#1E344B]">3秒</button>
+              <button type="button" data-dur="5" class="dur-btn px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#1E344B] text-white">5秒</button>
+              <button type="button" data-dur="8" class="dur-btn px-2.5 py-1 rounded-md text-xs font-extrabold text-[#1E344B]">8秒</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600">支援影片素材、動態 GIF 及「貼紙微動」，自動優先輸出 MP4（不支援時自動改為 WebM）。</p>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btnStartVideoExport" type="button" class="flex-1 py-3 px-4 rounded-xl bg-[#1E344B] hover:bg-[#2A4663] text-[#FDF8EE] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">🎬 開始錄製短片 (5秒)</button>
+          <button id="btnCancelVideoExport" type="button" class="hidden px-4 py-3 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold active:scale-95">取消</button>
+        </div>
+
+        <!-- Video Recording Progress -->
+        <div id="videoExportProgressWrap" class="hidden space-y-1.5 p-3 rounded-xl bg-[#FDF8EE] border border-[#1E344B]/15">
+          <div class="flex items-center justify-between text-xs font-extrabold text-[#1E344B]">
+            <span id="videoExportStatus">🎬 正在錄製短片...</span>
+            <span id="videoExportPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#1E344B]/10 rounded-full overflow-hidden">
+            <div id="videoExportBar" class="h-full bg-[#E55347] transition-all duration-100" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Video Preview & Actions -->
+        <div id="exportedVideoResultWrap" class="hidden space-y-2.5">
+          <div class="rounded-xl overflow-hidden border-2 border-[#1E344B]/15 bg-black">
+            <video id="exportedVideo" controls playsinline webkit-playsinline loop class="w-full h-auto block"></video>
+          </div>
+          <p id="lblVideoExportInfo" class="text-[11px] font-bold text-slate-500 text-center"></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="btnShareVideo" type="button" class="py-3 px-4 rounded-xl bg-[#E55347] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">📲 系統分享 / 存至相簿</button>
+            <button id="btnDownloadVideo" type="button" class="py-3 px-4 rounded-xl bg-[#4C9199] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">⬇️ 下載檔案</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXPORT MODE 3: ANIMATED GIF (gifenc pure JS, 540px, 12fps, max 6s) -->
+      <div id="expPanel-gif" class="exp-panel hidden space-y-3">
+        <div class="p-3 rounded-xl bg-[#FFF4D6]/70 border border-[#F4B844]/60 text-xs text-[#1E344B] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black">🎞️ GIF 時長（540px • 12fps • 上限 6 秒）</span>
+            <div class="inline-flex gap-1 bg-white p-0.5 rounded-lg border border-[#1E344B]/15">
+              <button type="button" data-gif-dur="3" class="gif-dur-btn px-2 py-1 rounded-md text-xs font-extrabold text-[#1E344B]">3秒</button>
+              <button type="button" data-gif-dur="5" class="gif-dur-btn px-2 py-1 rounded-md text-xs font-extrabold bg-[#1E344B] text-white">5秒</button>
+              <button type="button" data-gif-dur="6" class="gif-dur-btn px-2 py-1 rounded-md text-xs font-extrabold text-[#1E344B]">6秒</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-amber-950/80">免插件純瀏覽器分批編碼，完成後可直接喺 iPhone 長按 GIF 儲存到相簿！</p>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btnStartGifExport" type="button" class="flex-1 py-3 px-4 rounded-xl bg-[#1E344B] hover:bg-[#2A4663] text-[#FDF8EE] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">🎞️ 開始生成動態 GIF (5秒)</button>
+          <button id="btnCancelGifExport" type="button" class="hidden px-4 py-3 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold active:scale-95">取消</button>
+        </div>
+
+        <!-- GIF Encoding Progress -->
+        <div id="gifExportProgressWrap" class="hidden space-y-1.5 p-3 rounded-xl bg-[#FDF8EE] border border-[#1E344B]/15">
+          <div class="flex items-center justify-between text-xs font-extrabold text-[#1E344B]">
+            <span id="gifExportStatus">🎞️ 準備編碼 GIF...</span>
+            <span id="gifExportPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#1E344B]/10 rounded-full overflow-hidden">
+            <div id="gifExportBar" class="h-full bg-[#4C9199] transition-all duration-100" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- GIF Preview & Actions -->
+        <div id="exportedGifResultWrap" class="hidden space-y-2.5">
+          <div class="bg-[#FFF4D6] border-2 border-[#F4B844] rounded-xl p-2 text-center">
+            <p class="text-xs font-black text-[#1E344B]">📱 iPhone / 手機用戶請直接【長按下方 GIF】→ 儲存到相片</p>
+          </div>
+          <div class="rounded-xl overflow-hidden border-2 border-[#1E344B]/15 bg-[#FDF8EE]">
+            <img id="exportedGifImg" alt="gaifong.guide animated gif" class="w-full h-auto block" />
+          </div>
+          <p id="lblGifExportInfo" class="text-[11px] font-bold text-slate-500 text-center"></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="btnShareGif" type="button" class="py-3 px-4 rounded-xl bg-[#E55347] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">📲 系統分享 / 存至相簿</button>
+            <button id="btnDownloadGif" type="button" class="py-3 px-4 rounded-xl bg-[#4C9199] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">⬇️ 下載檔案</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -615,6 +748,22 @@
     // =========================================================================
     // 5. APPLICATION STATE
     // =========================================================================
+    function createEmptyMediaSlot() {
+      return {
+        type: 'empty', // 'empty' | 'image' | 'video' | 'gif'
+        img: null,
+        video: null,
+        objectUrl: null,
+        gifFrames: null, // [{ bitmap, w, h, durationMs }]
+        gifTotalMs: 0,
+        gifStartTime: 0,
+        exportStartTime: 0,
+        zoom: 100,
+        panX: 0,
+        panY: 0
+      };
+    }
+
     const state = {
       activeTemplateId: null,
       layout: 'event',
@@ -625,24 +774,27 @@
       // Text fields
       tag: '', title: '', subtitle: '', date: '',
       location: '', transport: '', extra: '', details: '',
-      // Photos
+      // Media Slots (Photo / Video / GIF)
       activeSlot: 0,
       photos: [
-        { img: null, zoom: 100, panX: 0, panY: 0 },
-        { img: null, zoom: 100, panX: 0, panY: 0 }
+        createEmptyMediaSlot(),
+        createEmptyMediaSlot()
       ],
       // UNLIMITED STICKERS ON CANVAS
       activeStickers: [], // [{ uid, stickerId, x, y, scale, rot, flipX, dieCut }]
       selectedStickerUid: null,
       stickerCatFilter: 'all',
+      stickerAnim: false,
       // Library & Cloud Data
       customStickers: [], // [{ id, name, category, svg?, dataUrl? }]
       templates: [],
       announcement: '📢 隊友請揀範本＋換真實相片，去「貼紙庫」可無限新增小卡通並自由縮放！',
       adminPin: '1010',
       isAdmin: false,
+      exportMode: 'image', // 'image' | 'video' | 'gif'
       exportFmt: 'png',
-      exportRes: 1080
+      exportRes: 1080,
+      exportDuration: 5 // 3 | 5 | 8
     };
 
     // Toast helper
@@ -911,21 +1063,160 @@
     }
 
     let activePhotoRects = [null, null];
+    let currentRenderTimeMs = 0;
+    let currentRenderIsExport = false;
+    let currentRenderUsesRelativeClock = false;
+    let rafId = null;
+    let animClockMs = 0;
+    let isRecordingVideo = false;
+    let isSeekingVideo = false;
+
+    function hasSlotMedia(pObj) {
+      if (!pObj) return false;
+      if (pObj.type === 'video' && pObj.video) return true;
+      if (pObj.type === 'gif' && pObj.gifFrames && pObj.gifFrames.length > 0) return true;
+      return Boolean(pObj.img);
+    }
+
+    function getActiveLayoutSlots() {
+      return state.layout === 'compare' ? [state.photos[0], state.photos[1]] : [state.photos[0]];
+    }
+
+    function hasAnyVideoInLayout() {
+      return getActiveLayoutSlots().some(s => s && s.type === 'video' && s.video);
+    }
+
+    function getControlVideoSlot() {
+      const active = state.photos[state.activeSlot];
+      if (active && active.type === 'video' && active.video && (state.layout === 'compare' || state.activeSlot === 0)) {
+        return active;
+      }
+      return getActiveLayoutSlots().find(s => s && s.type === 'video' && s.video) || null;
+    }
+
+    function hasPlayingVideo() {
+      return getActiveLayoutSlots().some(s => s && s.type === 'video' && s.video && !s.video.paused && !s.video.ended);
+    }
+
+    function hasAnimatedGif() {
+      return getActiveLayoutSlots().some(s => s && s.type === 'gif' && s.gifFrames && s.gifFrames.length > 1);
+    }
+
+    function needsAnimLoop() {
+      if (isRecordingVideo) return true;
+      if (hasPlayingVideo()) return true;
+      if (hasAnimatedGif()) return true;
+      if (state.stickerAnim && state.activeStickers.length > 0) return true;
+      return false;
+    }
+
+    function syncVideoTimelineFromPlayback() {
+      const vSlot = getControlVideoSlot();
+      if (!vSlot || !vSlot.video || isSeekingVideo) return;
+      const v = vSlot.video;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      const cur = Number.isFinite(v.currentTime) ? v.currentTime : 0;
+      $('rngVideoSeek').value = dur > 0 ? Math.round((cur / dur) * 1000) : 0;
+      $('lblVideoTime').textContent = `${cur.toFixed(1)}s / ${dur.toFixed(1)}s`;
+    }
+
+    function syncVideoControlBar() {
+      const vSlot = getControlVideoSlot();
+      const bar = $('videoControlBar');
+      if (!vSlot || !vSlot.video) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const v = vSlot.video;
+      $('btnVideoPlayPause').textContent = v.paused ? '▶️ 播放' : '⏸️ 暫停';
+      $('lblVideoStart').textContent = `📍 拖曳時間軸可揀封面 / 輸出起點：${(vSlot.exportStartTime || 0).toFixed(1)}s`;
+      syncVideoTimelineFromPlayback();
+    }
+
+    function updateAnimLoop() {
+      if (needsAnimLoop()) {
+        if (!rafId) {
+          const tick = (now) => {
+            animClockMs = now;
+            renderPreview(now);
+            syncVideoTimelineFromPlayback();
+            if (needsAnimLoop()) {
+              rafId = requestAnimationFrame(tick);
+            } else {
+              rafId = null;
+            }
+          };
+          rafId = requestAnimationFrame(tick);
+        }
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function disposeMediaSlot(slotIdx) {
+      const old = state.photos[slotIdx];
+      if (!old) return;
+      if (old.video) {
+        try {
+          old.video.pause();
+          old.video.removeAttribute('src');
+          old.video.load();
+          if (old.video.parentNode) old.video.parentNode.removeChild(old.video);
+        } catch (e) {}
+      }
+      if (Array.isArray(old.gifFrames)) {
+        old.gifFrames.forEach(f => {
+          try { if (f.bitmap && typeof f.bitmap.close === 'function') f.bitmap.close(); } catch (e) {}
+        });
+      }
+      if (old.objectUrl) {
+        try { URL.revokeObjectURL(old.objectUrl); } catch (e) {}
+      }
+      state.photos[slotIdx] = createEmptyMediaSlot();
+    }
+
+    function getSlotDrawable(pObj) {
+      if (!pObj) return null;
+      if (pObj.type === 'video' && pObj.video && pObj.video.readyState >= 2 && pObj.video.videoWidth > 0) {
+        return { el: pObj.video, w: pObj.video.videoWidth, h: pObj.video.videoHeight };
+      }
+      if (pObj.type === 'gif' && pObj.gifFrames && pObj.gifFrames.length > 0) {
+        const total = pObj.gifTotalMs || 1000;
+        const rawT = currentRenderUsesRelativeClock
+          ? currentRenderTimeMs
+          : Math.max(0, (currentRenderTimeMs || performance.now()) - (pObj.gifStartTime || 0));
+        const modT = ((rawT % total) + total) % total;
+        let acc = 0;
+        let chosen = pObj.gifFrames[0];
+        for (let i = 0; i < pObj.gifFrames.length; i++) {
+          acc += pObj.gifFrames[i].durationMs;
+          if (modT < acc) { chosen = pObj.gifFrames[i]; break; }
+        }
+        return { el: chosen.bitmap, w: chosen.w, h: chosen.h };
+      }
+      if (pObj.img) {
+        return { el: pObj.img, w: pObj.img.naturalWidth || pObj.img.width, h: pObj.img.naturalHeight || pObj.img.height };
+      }
+      return null;
+    }
 
     function drawPhotoSlot(c, slotIdx, rect, p, radius = 14, borderW = 3.8, frameStyle = 'plain') {
       activePhotoRects[slotIdx] = rect;
       const pObj = state.photos[slotIdx];
+      const drawable = getSlotDrawable(pObj);
       c.save();
       rrPath(c, rect.x, rect.y, rect.w, rect.h, radius);
       c.clip();
-      if (pObj && pObj.img) {
+      if (drawable && drawable.w > 0 && drawable.h > 0) {
         c.fillStyle = p.surface;
         c.fillRect(rect.x, rect.y, rect.w, rect.h);
-        const baseScale = Math.max(rect.w / pObj.img.width, rect.h / pObj.img.height);
+        const baseScale = Math.max(rect.w / drawable.w, rect.h / drawable.h);
         const s = baseScale * (pObj.zoom / 100);
-        const dw = pObj.img.width * s, dh = pObj.img.height * s;
+        const dw = drawable.w * s, dh = drawable.h * s;
         c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-        c.drawImage(pObj.img, rect.x + (rect.w - dw) / 2 + pObj.panX, rect.y + (rect.h - dh) / 2 + pObj.panY, dw, dh);
+        c.drawImage(drawable.el, rect.x + (rect.w - dw) / 2 + pObj.panX, rect.y + (rect.h - dh) / 2 + pObj.panY, dw, dh);
       } else {
         c.fillStyle = p.isDark ? '#1B2036' : '#FAF6EC';
         c.fillRect(rect.x, rect.y, rect.w, rect.h);
@@ -939,7 +1230,7 @@
         c.beginPath(); c.arc(cx, cy + 2, 10, 0, Math.PI * 2); c.strokeStyle = p.ink; c.lineWidth = 3; c.stroke();
         c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.font = '800 17px "Noto Sans TC", Montserrat, sans-serif';
-        c.fillText(slotIdx === 1 ? '點擊 📷 上傳相片 2' : 'Tap 📷 to add photo', cx, cy + 42);
+        c.fillText(slotIdx === 1 ? '點擊 📷 上傳相片 / 影片 2' : 'Tap 📷 to add photo / video', cx, cy + 42);
       }
       c.restore();
 
@@ -992,16 +1283,29 @@
     // --- RENDER ALL ACTIVE STICKERS ON TOP LAYER ---
     function drawActiveStickers(c, isExport) {
       const all = getAllStickers();
-      state.activeStickers.forEach(item => {
+      const animSec = state.stickerAnim ? ((currentRenderTimeMs || 0) / 1000) : 0;
+      state.activeStickers.forEach((item, idx) => {
         const def = all.find(s => s.id === item.stickerId);
         if (!def) return;
         const entry = loadStickerEntry(def);
         if (!entry || !entry.loaded) return;
 
-        const sz = 160 * (item.scale / 100);
+        let floatY = 0, swayDeg = 0, breathe = 1;
+        if (state.stickerAnim) {
+          const phase = idx * 1.35;
+          floatY = Math.sin(animSec * 2.6 + phase) * 9;
+          swayDeg = Math.sin(animSec * 2.1 + phase * 0.7) * 5.5;
+          breathe = 1 + Math.sin(animSec * 2.6 + phase) * 0.03;
+        }
+
+        const sz = 160 * (item.scale / 100) * breathe;
+        const drawX = item.x;
+        const drawY = item.y + floatY;
+        const drawRot = item.rot + swayDeg;
+
         c.save();
-        c.translate(item.x, item.y);
-        c.rotate((item.rot * Math.PI) / 180);
+        c.translate(drawX, drawY);
+        c.rotate((drawRot * Math.PI) / 180);
         if (item.flipX) c.scale(-1, 1);
 
         c.shadowColor = 'rgba(15, 23, 42, 0.25)';
@@ -1023,8 +1327,8 @@
         // Selection bounding box (Preview ONLY, NEVER on exported image!)
         if (!isExport && item.uid === state.selectedStickerUid) {
           c.save();
-          c.translate(item.x, item.y);
-          c.rotate((item.rot * Math.PI) / 180);
+          c.translate(drawX, drawY);
+          c.rotate((drawRot * Math.PI) / 180);
           const half = sz / 2 + 6;
           c.strokeStyle = '#0EA5E9';
           c.lineWidth = 3.5;
@@ -1040,7 +1344,10 @@
       });
     }
 
-    function renderToContext(c, targetW, targetH, isExport = false) {
+    function renderToContext(c, targetW, targetH, isExport = false, renderTimeMs = null, useRelativeClock = false) {
+      currentRenderIsExport = isExport;
+      currentRenderUsesRelativeClock = useRelativeClock;
+      currentRenderTimeMs = (typeof renderTimeMs === 'number') ? renderTimeMs : (animClockMs || performance.now());
       const W = 1080;
       const H = state.ratio === '4:5' ? 1350 : 1080;
       const extraH = H - 1080;
@@ -1357,10 +1664,10 @@
       c.restore();
     }
 
-    function renderPreview() {
+    function renderPreview(now = null) {
       const W = 1080, H = state.ratio === '4:5' ? 1350 : 1080;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      renderToContext(ctx, W, H, false);
+      renderToContext(ctx, W, H, false, typeof now === 'number' ? now : (animClockMs || performance.now()), false);
     }
 
     // =========================================================================
@@ -1380,6 +1687,7 @@
       state.selectedStickerUid = uid;
       state.touchMode = 'sticker';
       syncUI();
+      updateAnimLoop();
       renderPreview();
       const def = getAllStickers().find(s => s.id === stickerId);
       showToast(`✨ 已加入「${def ? def.name : '貼紙'}」，可直接拖曳或調整大細！`);
@@ -1435,11 +1743,21 @@
     });
     $('btnStickerDel').addEventListener('click', () => {
       state.activeStickers = state.activeStickers.filter(s => s.uid !== state.selectedStickerUid);
-      state.selectedStickerUid = null; syncInspectorUI(); renderPreview(); showToast('🗑️ 已刪除貼紙');
+      state.selectedStickerUid = null; syncInspectorUI(); updateAnimLoop(); renderPreview(); showToast('🗑️ 已刪除貼紙');
     });
     $('btnClearStickers').addEventListener('click', () => {
-      state.activeStickers = []; state.selectedStickerUid = null; syncInspectorUI(); renderPreview(); showToast('🧹 已清空畫布所有貼紙');
+      state.activeStickers = []; state.selectedStickerUid = null; syncInspectorUI(); updateAnimLoop(); renderPreview(); showToast('🧹 已清空畫布所有貼紙');
     });
+
+    function setStickerAnim(enabled) {
+      state.stickerAnim = Boolean(enabled);
+      syncUI();
+      updateAnimLoop();
+      renderPreview();
+      showToast(state.stickerAnim ? '✨ 已開啟貼紙微動模式（可匯出動態短片／GIF）' : '已關閉貼紙微動模式');
+    }
+    $('chkStickerAnim').addEventListener('change', (e) => setStickerAnim(e.target.checked));
+    $('btnQuickStickerAnim').addEventListener('click', () => setStickerAnim(!state.stickerAnim));
 
     // =========================================================================
     // 10. UI RENDERERS
@@ -1483,7 +1801,7 @@
           <div class="text-xs font-extrabold text-[#1E344B] truncate mt-0.5">${l.name}</div>
         </button>`).join('');
       document.querySelectorAll('.ly-opt').forEach(b => b.addEventListener('click', () => {
-        state.layout = b.dataset.ly; syncUI(); renderLayoutGrid(); renderPreview();
+        state.layout = b.dataset.ly; syncUI(); renderLayoutGrid(); updateAnimLoop(); renderPreview();
       }));
     }
 
@@ -1541,6 +1859,7 @@
       }));
       state.selectedStickerUid = null;
       renderAllUI();
+      updateAnimLoop();
       renderPreview();
       if (notify) showToast(`已套用：${tpl.emoji || ''} ${tpl.name}`);
     }
@@ -1576,6 +1895,28 @@
 
       const meta = LAYOUTS.find(l => l.id === state.layout);
       $('previewTitleLabel').textContent = `${meta ? meta.emoji + ' ' + meta.name : '即時預覽'} (${state.ratio})`;
+      $('chkStickerAnim').checked = state.stickerAnim;
+      $('lblStickerAnimState').textContent = state.stickerAnim ? '已開啟' : '已關閉';
+      $('lblStickerAnimState').className = state.stickerAnim ? 'text-[11px] font-extrabold text-emerald-700' : 'text-[11px] font-extrabold text-slate-500';
+      const qAnimBtn = $('btnQuickStickerAnim');
+      qAnimBtn.textContent = state.stickerAnim ? '✨ 微動：開' : '✨ 微動：關';
+      qAnimBtn.classList.toggle('bg-[#F4B844]', state.stickerAnim);
+      qAnimBtn.classList.toggle('border-[#1E344B]', state.stickerAnim);
+      qAnimBtn.classList.toggle('bg-white', !state.stickerAnim);
+
+      document.querySelectorAll('.dur-btn').forEach(b => {
+        const a = Number(b.dataset.dur) === state.exportDuration;
+        const inDarkBar = Boolean(b.closest('#videoControlBar'));
+        if (inDarkBar) {
+          b.classList.toggle('bg-[#F4B844]', a); b.classList.toggle('text-[#1E344B]', a);
+          b.classList.toggle('bg-white/15', !a); b.classList.toggle('text-[#FDF8EE]', !a);
+        } else {
+          b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a);
+          b.classList.toggle('text-[#1E344B]', !a);
+        }
+      });
+
+      syncVideoControlBar();
       syncInspectorUI();
     }
 
@@ -1616,11 +1957,11 @@
         }
       }
 
-      // 2. Photo pan mode
+      // 2. Photo / Video / GIF pan mode
       if (state.touchMode === 'photo') {
         for (let i = 0; i < activePhotoRects.length; i++) {
           const rect = activePhotoRects[i];
-          if (rect && state.photos[i].img && pt.x >= rect.x && pt.x <= rect.x + rect.w && pt.y >= rect.y && pt.y <= rect.y + rect.h) {
+          if (rect && hasSlotMedia(state.photos[i]) && pt.x >= rect.x && pt.x <= rect.x + rect.w && pt.y >= rect.y && pt.y <= rect.y + rect.h) {
             state.activeSlot = i;
             dragMode = 'photo'; dragTarget = state.photos[i];
             startX = pt.x; startY = pt.y; origX = dragTarget.panX; origY = dragTarget.panY;
@@ -1690,18 +2031,165 @@
     });
     $('rngTitleScale').addEventListener('input', () => { state.titleScale = Number($('rngTitleScale').value); renderPreview(); });
 
-    // Photo Upload & Nudge
+    // Media Upload (Photo / Video / Animated GIF) & Controls
+    const slotLoadGen = [0, 0];
+
+    async function decodeAnimatedGifFrames(file) {
+      if (typeof ImageDecoder !== 'function') return null;
+      try {
+        const supported = await ImageDecoder.isTypeSupported('image/gif');
+        if (!supported) return null;
+        const buf = await file.arrayBuffer();
+        const decoder = new ImageDecoder({ data: buf, type: 'image/gif' });
+        await decoder.tracks.ready;
+        const track = decoder.tracks.selectedTrack;
+        const count = track ? Math.min(track.frameCount || 1, 240) : 1;
+        if (count <= 1) {
+          decoder.close();
+          return null;
+        }
+        const frames = [];
+        let totalMs = 0;
+        for (let i = 0; i < count; i++) {
+          const res = await decoder.decode({ frameIndex: i, completeFramesOnly: true });
+          const vf = res.image;
+          const durationMs = Math.max(20, Math.round((vf.duration || 100000) / 1000));
+          const w = vf.displayWidth || vf.codedWidth;
+          const h = vf.displayHeight || vf.codedHeight;
+          let bitmap = null;
+          if (typeof createImageBitmap === 'function') {
+            bitmap = await createImageBitmap(vf);
+          } else {
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(vf, 0, 0, w, h);
+            bitmap = c;
+          }
+          vf.close();
+          frames.push({ bitmap, w, h, durationMs });
+          totalMs += durationMs;
+        }
+        decoder.close();
+        return frames.length > 1 ? { frames, totalMs } : null;
+      } catch (err) {
+        return null; // Safe fallback to static first frame
+      }
+    }
+
     function handlePhotoUpload(slot, file) {
-      if (!file || !file.type.startsWith('image/')) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          state.photos[slot] = { img, zoom: 100, panX: 0, panY: 0 };
+      if (!file) return;
+      const gen = ++slotLoadGen[slot];
+      const isVideo = (file.type && file.type.startsWith('video/')) || /\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name || '');
+      const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
+      const isImage = (file.type && file.type.startsWith('image/')) || isGif;
+
+      if (isVideo) {
+        const url = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        video.loop = true;
+        video.crossOrigin = 'anonymous';
+        video.preload = 'auto';
+        video.setAttribute('muted', '');
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+        video.setAttribute('loop', '');
+        video.setAttribute('crossorigin', 'anonymous');
+        video.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
+        document.body.appendChild(video);
+
+        let settled = false;
+        const onReady = () => {
+          if (settled) return;
+          settled = true;
+          if (gen !== slotLoadGen[slot]) {
+            try { video.pause(); URL.revokeObjectURL(url); video.remove(); } catch (e) {}
+            return;
+          }
+          disposeMediaSlot(slot);
+          state.photos[slot] = {
+            ...createEmptyMediaSlot(),
+            type: 'video',
+            video,
+            objectUrl: url,
+            exportStartTime: 0
+          };
           state.activeSlot = slot;
           state.touchMode = 'photo';
           $(`btnRemovePhoto${slot}`).classList.remove('hidden');
-          syncUI(); renderPreview(); showToast(`📷 相片 ${slot + 1} 已載入！`);
+
+          video.addEventListener('play', () => { syncVideoControlBar(); updateAnimLoop(); });
+          video.addEventListener('pause', () => { syncVideoControlBar(); updateAnimLoop(); renderPreview(); });
+          video.addEventListener('seeked', () => { syncVideoTimelineFromPlayback(); renderPreview(); });
+          video.play().catch(() => {});
+
+          syncUI();
+          updateAnimLoop();
+          renderPreview();
+          showToast(`🎬 影片 ${slot + 1} 已載入！可拖曳畫面位置或用下方控制列揀起點`);
+        };
+
+        video.addEventListener('loadeddata', onReady, { once: true });
+        video.addEventListener('canplay', onReady, { once: true });
+        video.addEventListener('error', () => {
+          if (settled) return;
+          settled = true;
+          try { URL.revokeObjectURL(url); video.remove(); } catch (e) {}
+          showToast('❌ 無法讀取此影片格式，請試用 MP4 / MOV / WebM');
+        }, { once: true });
+        video.src = url;
+        video.load();
+        return;
+      }
+
+      if (!isImage) {
+        showToast('❌ 請選擇圖片、影片或 GIF 檔案');
+        return;
+      }
+
+      // Image or GIF (load static HTMLImageElement first for immediate display & fallback)
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          if (gen !== slotLoadGen[slot]) return;
+          disposeMediaSlot(slot);
+          state.photos[slot] = {
+            ...createEmptyMediaSlot(),
+            type: 'image',
+            img
+          };
+          state.activeSlot = slot;
+          state.touchMode = 'photo';
+          $(`btnRemovePhoto${slot}`).classList.remove('hidden');
+          syncUI();
+          updateAnimLoop();
+          renderPreview();
+
+          if (isGif) {
+            const decoded = await decodeAnimatedGifFrames(file);
+            if (gen !== slotLoadGen[slot]) {
+              if (decoded && decoded.frames) {
+                decoded.frames.forEach(f => { try { if (f.bitmap && typeof f.bitmap.close === 'function') f.bitmap.close(); } catch (e) {} });
+              }
+              return;
+            }
+            if (decoded && decoded.frames && decoded.frames.length > 1) {
+              state.photos[slot].type = 'gif';
+              state.photos[slot].gifFrames = decoded.frames;
+              state.photos[slot].gifTotalMs = decoded.totalMs;
+              state.photos[slot].gifStartTime = performance.now();
+              updateAnimLoop();
+              renderPreview();
+              showToast(`🎞️ 動態 GIF ${slot + 1} 已載入並循環播放（共 ${decoded.frames.length} 格）！`);
+            } else {
+              showToast(`🖼️ GIF ${slot + 1} 已以靜態首格載入！`);
+            }
+          } else {
+            showToast(`📷 相片 ${slot + 1} 已載入！`);
+          }
         };
         img.src = ev.target.result;
       };
@@ -1710,14 +2198,53 @@
     $('photoInput0').addEventListener('change', (e) => { if (e.target.files[0]) handlePhotoUpload(0, e.target.files[0]); });
     $('photoInput1').addEventListener('change', (e) => { if (e.target.files[0]) handlePhotoUpload(1, e.target.files[0]); });
     [0, 1].forEach(i => $(`btnRemovePhoto${i}`).addEventListener('click', () => {
-      state.photos[i] = { img: null, zoom: 100, panX: 0, panY: 0 };
+      slotLoadGen[i]++;
+      disposeMediaSlot(i);
       $(`photoInput${i}`).value = ''; $(`btnRemovePhoto${i}`).classList.add('hidden');
-      syncUI(); renderPreview();
+      syncUI(); updateAnimLoop(); renderPreview();
     }));
+
+    // Video Control Bar Listeners
+    $('btnVideoPlayPause').addEventListener('click', () => {
+      const vSlot = getControlVideoSlot();
+      if (!vSlot || !vSlot.video) return;
+      const v = vSlot.video;
+      if (v.paused) {
+        v.play().catch(() => {});
+      } else {
+        v.pause();
+        vSlot.exportStartTime = Number.isFinite(v.currentTime) ? v.currentTime : 0;
+      }
+      syncVideoControlBar();
+      updateAnimLoop();
+      renderPreview();
+    });
+    $('rngVideoSeek').addEventListener('pointerdown', () => { isSeekingVideo = true; });
+    $('rngVideoSeek').addEventListener('pointerup', () => { isSeekingVideo = false; });
+    $('rngVideoSeek').addEventListener('change', () => { isSeekingVideo = false; });
+    $('rngVideoSeek').addEventListener('input', () => {
+      const vSlot = getControlVideoSlot();
+      if (!vSlot || !vSlot.video) return;
+      const v = vSlot.video;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      if (dur <= 0) return;
+      const target = (Number($('rngVideoSeek').value) / 1000) * dur;
+      v.currentTime = target;
+      vSlot.exportStartTime = target;
+      $('lblVideoTime').textContent = `${target.toFixed(1)}s / ${dur.toFixed(1)}s`;
+      $('lblVideoStart').textContent = `📍 拖曳時間軸可揀封面 / 輸出起點：${target.toFixed(1)}s`;
+      renderPreview();
+    });
+    document.querySelectorAll('.dur-btn').forEach(b => b.addEventListener('click', () => {
+      state.exportDuration = Number(b.dataset.dur);
+      syncUI();
+      if (typeof syncExportModalUI === 'function') syncExportModalUI();
+    }));
+
     $('rngZoom').addEventListener('input', () => { state.photos[state.activeSlot].zoom = Number($('rngZoom').value); $('lblZoom').textContent = `${$('rngZoom').value}%`; renderPreview(); });
     $('btnResetPhotoPos').addEventListener('click', () => { state.photos[state.activeSlot].panX = 0; state.photos[state.activeSlot].panY = 0; renderPreview(); });
     document.querySelectorAll('.nudge-btn').forEach(b => b.addEventListener('click', () => {
-      const pObj = state.photos[state.activeSlot]; if (!pObj.img) return;
+      const pObj = state.photos[state.activeSlot]; if (!hasSlotMedia(pObj)) return;
       pObj.panX += Number(b.dataset.dx); pObj.panY += Number(b.dataset.dy); renderPreview();
     }));
 
@@ -1967,18 +2494,80 @@
     });
 
     // =========================================================================
-    // 14. ROCK-SOLID MOBILE IMAGE EXPORT
+    // 14. ROCK-SOLID MOBILE IMAGE, SHORT VIDEO (MP4/WebM) & ANIMATED GIF EXPORT
     // =========================================================================
     let lastBlob = null;
-    function getExportFilename() {
-      const slug = (state.title || 'poster').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'poster';
-      return `gaifong-guide-${slug}-${state.ratio.replace(':','x')}-${state.exportRes}px.${state.exportFmt}`;
+    let lastVideoArtifact = null; // { blob, filename, mime, url }
+    let lastGifArtifact = null;   // { blob, filename, mime, url }
+    let gifExportDuration = 5;    // 3 | 5 | 6 (capped at 6s)
+    let activeMediaRecorder = null;
+    let videoExportAborted = false;
+    let gifExportAborted = false;
+    let isEncodingGif = false;
+    let gifencModuleCache = null;
+
+    function getExportSlug() {
+      return (state.title || 'poster').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'poster';
+    }
+
+    function getExportFilename(extOverride = null, tagOverride = null) {
+      const ext = extOverride || state.exportFmt;
+      const tag = tagOverride || `${state.exportRes}px`;
+      return `gaifong-guide-${getExportSlug()}-${state.ratio.replace(':','x')}-${tag}.${ext}`;
+    }
+
+    function canNativeShareFile(blob, filename, mime) {
+      try {
+        if (navigator.share && navigator.canShare) {
+          return navigator.canShare({ files: [new File([blob], filename, { type: mime })] });
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    async function shareArtifactFile(blob, filename, mime, fallbackMsg) {
+      if (!blob) return;
+      try {
+        await navigator.share({
+          files: [new File([blob], filename, { type: mime || blob.type })],
+          title: 'gaifong.guide poster'
+        });
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast(fallbackMsg || '請改用直接下載或長按圖片儲存');
+      }
+    }
+
+    function downloadArtifactFile(blob, filename) {
+      if (!blob) return;
+      try {
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = u; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(u), 5000);
+        showToast('⬇️ 已開始下載檔案！');
+      } catch (e) {
+        showToast('請改用系統分享或長按圖片儲存');
+      }
+    }
+
+    function seekVideoSafe(video, targetSec, timeoutMs = 400) {
+      return new Promise((resolve) => {
+        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return resolve();
+        const clamped = Math.max(0, Math.min(video.duration - 0.02, targetSec));
+        if (Math.abs((video.currentTime || 0) - clamped) < 0.02) return resolve();
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        const timer = setTimeout(finish, timeoutMs);
+        video.addEventListener('seeked', () => { clearTimeout(timer); finish(); }, { once: true });
+        try { video.currentTime = clamped; } catch (e) { clearTimeout(timer); finish(); }
+      });
     }
 
     function generateExportImage() {
       const w = state.exportRes, h = state.ratio === '4:5' ? Math.round(w * 1.25) : w;
       const off = document.createElement('canvas'); off.width = w; off.height = h;
-      renderToContext(off.getContext('2d'), w, h, true); // isExport = true (no selection box!)
+      renderToContext(off.getContext('2d'), w, h, true, animClockMs || performance.now(), false); // isExport = true (no selection box!)
       const mime = state.exportFmt === 'jpg' ? 'image/jpeg' : 'image/png';
       const dataUrl = state.exportFmt === 'jpg' ? off.toDataURL(mime, 0.92) : off.toDataURL(mime);
       $('exportedImg').src = dataUrl;
@@ -1988,18 +2577,359 @@
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       lastBlob = new Blob([arr], { type: mime });
 
-      let canShare = false;
-      try { if (navigator.share && navigator.canShare) canShare = navigator.canShare({ files: [new File([lastBlob], getExportFilename(), { type: mime })] }); } catch (e) {}
+      const canShare = canNativeShareFile(lastBlob, getExportFilename(), mime);
       $('btnNativeShare').classList.toggle('hidden', !canShare);
     }
 
-    function openExport() { generateExportImage(); $('exportModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
-    function closeExport() { $('exportModal').classList.add('hidden'); document.body.style.overflow = ''; }
+    function syncExportModalUI() {
+      document.querySelectorAll('.exp-mode-btn').forEach(b => {
+        const a = b.dataset.expMode === state.exportMode;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      document.querySelectorAll('.exp-panel').forEach(p => p.classList.add('hidden'));
+      const panel = $(`expPanel-${state.exportMode}`);
+      if (panel) panel.classList.remove('hidden');
+
+      $('btnStartVideoExport').textContent = isRecordingVideo
+        ? '🔴 錄製中...'
+        : `🎬 開始錄製短片 (${state.exportDuration}秒)`;
+
+      gifExportDuration = Math.min(gifExportDuration, 6);
+      document.querySelectorAll('.gif-dur-btn').forEach(b => {
+        const a = Number(b.dataset.gifDur) === gifExportDuration;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      $('btnStartGifExport').textContent = isEncodingGif
+        ? '⏳ 編碼中...'
+        : `🎞️ 開始生成動態 GIF (${gifExportDuration}秒)`;
+    }
+
+    function cancelOngoingDynamicExports() {
+      if (isRecordingVideo) {
+        videoExportAborted = true;
+        try { if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') activeMediaRecorder.stop(); } catch (e) {}
+      }
+      if (isEncodingGif) {
+        gifExportAborted = true;
+      }
+    }
+
+    // --- MODE 2: SHORT VIDEO EXPORT (canvas.captureStream(30) + MediaRecorder) ---
+    async function startVideoExport() {
+      if (isRecordingVideo || isEncodingGif) return;
+      if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+        showToast('❌ 此瀏覽器不支援短片錄製，請改用「🎞️ 輸出 GIF」');
+        return;
+      }
+
+      const mimePriority = [
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+        'video/webm;codecs=vp9',
+        'video/webm'
+      ];
+      const chosenMime = mimePriority.find(m => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) || '';
+
+      isRecordingVideo = true;
+      videoExportAborted = false;
+      $('btnStartVideoExport').disabled = true;
+      $('btnCancelVideoExport').classList.remove('hidden');
+      $('videoExportProgressWrap').classList.remove('hidden');
+      $('exportedVideoResultWrap').classList.add('hidden');
+      $('videoExportBar').style.width = '0%';
+      $('videoExportPct').textContent = '0%';
+      $('videoExportStatus').textContent = '⏳ 正在準備錄製短片...';
+      syncExportModalUI();
+
+      const W = 1080, H = state.ratio === '4:5' ? 1350 : 1080;
+      const recCanvas = document.createElement('canvas');
+      recCanvas.width = W; recCanvas.height = H;
+      recCanvas.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
+      document.body.appendChild(recCanvas);
+      const recCtx = recCanvas.getContext('2d');
+
+      const layoutSlots = getActiveLayoutSlots();
+      const videoSlots = layoutSlots.filter(s => s && s.type === 'video' && s.video);
+      const savedVideoStates = videoSlots.map(s => ({
+        slot: s,
+        wasPaused: s.video.paused,
+        prevTime: s.video.currentTime || 0
+      }));
+
+      let stream = null;
+      let recRaf = null;
+      const cleanup = () => {
+        if (recRaf) { cancelAnimationFrame(recRaf); recRaf = null; }
+        if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
+        try { if (recCanvas.parentNode) recCanvas.parentNode.removeChild(recCanvas); } catch (e) {}
+        activeMediaRecorder = null;
+        isRecordingVideo = false;
+        $('btnStartVideoExport').disabled = false;
+        $('btnCancelVideoExport').classList.add('hidden');
+        savedVideoStates.forEach(({ slot, wasPaused }) => {
+          if (wasPaused && slot.video) { try { slot.video.pause(); } catch (e) {} }
+        });
+        syncVideoControlBar();
+        updateAnimLoop();
+        syncExportModalUI();
+      };
+
+      try {
+        // Seek all active videos to their chosen exportStartTime and start playback
+        for (const s of videoSlots) {
+          await seekVideoSafe(s.video, s.exportStartTime || 0, 450);
+          await s.video.play().catch(() => {});
+        }
+        // Paint initial frame before capturing stream so frame 0 is never black
+        renderToContext(recCtx, W, H, true, 0, true);
+
+        stream = recCanvas.captureStream(30);
+        const recOpts = { videoBitsPerSecond: 4000000 };
+        if (chosenMime) recOpts.mimeType = chosenMime;
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, recOpts);
+        } catch (err) {
+          recorder = new MediaRecorder(stream, { videoBitsPerSecond: 4000000 });
+        }
+        activeMediaRecorder = recorder;
+
+        const chunks = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        const stoppedPromise = new Promise((resolve, reject) => {
+          recorder.onstop = resolve;
+          recorder.onerror = (ev) => reject(ev.error || new Error('MediaRecorder 錯誤'));
+        });
+
+        const durationMs = state.exportDuration * 1000;
+        const startTs = performance.now();
+        recorder.start(250);
+        updateAnimLoop();
+
+        const drawFrame = (now) => {
+          const elapsed = Math.max(0, now - startTs);
+          renderToContext(recCtx, W, H, true, elapsed, true);
+          const pct = Math.min(100, Math.round((elapsed / durationMs) * 100));
+          $('videoExportBar').style.width = `${pct}%`;
+          $('videoExportPct').textContent = `${pct}%`;
+          $('videoExportStatus').textContent = `🎬 正在實時錄製... (${(Math.min(elapsed, durationMs) / 1000).toFixed(1)}s / ${state.exportDuration}s)`;
+
+          if (videoExportAborted || elapsed >= durationMs) {
+            recRaf = null;
+            if (recorder.state !== 'inactive') {
+              try { recorder.stop(); } catch (e) {}
+            }
+            return;
+          }
+          recRaf = requestAnimationFrame(drawFrame);
+        };
+        recRaf = requestAnimationFrame(drawFrame);
+
+        await stoppedPromise;
+        if (videoExportAborted) {
+          $('videoExportProgressWrap').classList.add('hidden');
+          showToast('已取消短片錄製');
+          return;
+        }
+
+        const actualMime = recorder.mimeType || chosenMime || 'video/webm';
+        const ext = actualMime.toLowerCase().includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(chunks, { type: actualMime });
+        if (!blob.size) throw new Error('未能錄製到影片畫面');
+
+        if (lastVideoArtifact && lastVideoArtifact.url) {
+          try { URL.revokeObjectURL(lastVideoArtifact.url); } catch (e) {}
+        }
+        const url = URL.createObjectURL(blob);
+        const filename = getExportFilename(ext, `${state.exportDuration}s`);
+        lastVideoArtifact = { blob, filename, mime: actualMime, url };
+
+        const vidEl = $('exportedVideo');
+        vidEl.src = url;
+        vidEl.load();
+        $('lblVideoExportInfo').textContent = `✅ 格式：${ext.toUpperCase()} • ${state.exportDuration} 秒 • ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+        $('videoExportProgressWrap').classList.add('hidden');
+        $('exportedVideoResultWrap').classList.remove('hidden');
+
+        const canShare = canNativeShareFile(blob, filename, actualMime);
+        $('btnShareVideo').classList.toggle('hidden', !canShare);
+        showToast(`🎬 ${ext.toUpperCase()} 短片錄製完成！`);
+      } catch (err) {
+        $('videoExportProgressWrap').classList.add('hidden');
+        showToast('❌ 短片錄製失敗：' + (err && err.message ? err.message : '請試用 GIF 輸出'));
+      } finally {
+        cleanup();
+      }
+    }
+
+    // --- MODE 3: ANIMATED GIF EXPORT (gifenc@1.0.3 via jsDelivr ESM, 540px, 12fps, max 6s) ---
+    async function loadGifencLibrary() {
+      if (gifencModuleCache) return gifencModuleCache;
+      const mod = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js');
+      const resolved = (mod && mod.GIFEncoder) ? mod : (mod && mod.default ? mod.default : mod);
+      if (!resolved || typeof resolved.GIFEncoder !== 'function') {
+        throw new Error('gifenc 編碼模組載入失敗');
+      }
+      gifencModuleCache = resolved;
+      return resolved;
+    }
+
+    async function startGifExport() {
+      if (isEncodingGif || isRecordingVideo) return;
+
+      isEncodingGif = true;
+      gifExportAborted = false;
+      $('btnStartGifExport').disabled = true;
+      $('btnCancelGifExport').classList.remove('hidden');
+      $('gifExportProgressWrap').classList.remove('hidden');
+      $('exportedGifResultWrap').classList.add('hidden');
+      $('gifExportBar').style.width = '0%';
+      $('gifExportPct').textContent = '0%';
+      $('gifExportStatus').textContent = '⏳ 正在載入 gifenc 編碼器...';
+      syncExportModalUI();
+
+      const layoutSlots = getActiveLayoutSlots();
+      const videoSlots = layoutSlots.filter(s => s && s.type === 'video' && s.video);
+      const savedVideoStates = videoSlots.map(s => ({
+        slot: s,
+        wasPaused: s.video.paused,
+        prevTime: s.video.currentTime || 0
+      }));
+
+      try {
+        const { GIFEncoder, quantize, applyPalette } = await loadGifencLibrary();
+        if (gifExportAborted) throw new Error('ABORTED');
+
+        const durSec = Math.min(Math.max(1, gifExportDuration), 6);
+        const fps = 12;
+        const delayMs = Math.round(1000 / fps);
+        const totalFrames = Math.max(1, Math.round(durSec * fps));
+        const gw = 540;
+        const gh = state.ratio === '4:5' ? 675 : 540;
+
+        const off = document.createElement('canvas');
+        off.width = gw; off.height = gh;
+        const gctx = off.getContext('2d', { willReadFrequently: true });
+
+        // Pause videos for deterministic step-by-step frame capture
+        videoSlots.forEach(s => { try { s.video.pause(); } catch (e) {} });
+
+        const gif = GIFEncoder();
+
+        for (let i = 0; i < totalFrames; i++) {
+          if (gifExportAborted) throw new Error('ABORTED');
+          const frameTimeMs = i * (1000 / fps);
+
+          // Step any active video slot to exact frame timestamp (wrapping around duration if shorter)
+          if (videoSlots.length > 0) {
+            for (const s of videoSlots) {
+              const v = s.video;
+              const vDur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+              if (vDur > 0) {
+                const startT = s.exportStartTime || 0;
+                const targetT = (startT + frameTimeMs / 1000) % vDur;
+                await seekVideoSafe(v, targetT, 350);
+              }
+            }
+            // Wait one animation frame so browser composites newly decoded video frame
+            await new Promise(r => requestAnimationFrame(r));
+          }
+
+          renderToContext(gctx, gw, gh, true, frameTimeMs, true);
+          const rgba = gctx.getImageData(0, 0, gw, gh).data;
+          const palette = quantize(rgba, 256);
+          const index = applyPalette(rgba, palette);
+          gif.writeFrame(index, gw, gh, { palette, delay: delayMs, repeat: 0 });
+
+          const pct = Math.round(((i + 1) / totalFrames) * 100);
+          $('gifExportBar').style.width = `${pct}%`;
+          $('gifExportPct').textContent = `${pct}%`;
+          $('gifExportStatus').textContent = `🎞️ 分批編碼 GIF 中... (${i + 1}/${totalFrames} 格)`;
+
+          // Yield asynchronously between frames to keep mobile UI smooth and responsive
+          await new Promise(r => setTimeout(r, 0));
+        }
+
+        gif.finish();
+        const bytes = gif.bytes();
+        const blob = new Blob([bytes], { type: 'image/gif' });
+        const filename = getExportFilename('gif', `${gw}px-${durSec}s`);
+
+        if (lastGifArtifact && lastGifArtifact.url && lastGifArtifact.url.startsWith('blob:')) {
+          try { URL.revokeObjectURL(lastGifArtifact.url); } catch (e) {}
+        }
+
+        // Convert to Data URL for bulletproof iOS Safari long-press Save to Photos
+        const imgSrc = await new Promise((resolve) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = () => resolve(URL.createObjectURL(blob));
+          fr.readAsDataURL(blob);
+        });
+
+        lastGifArtifact = { blob, filename, mime: 'image/gif', url: imgSrc };
+        $('exportedGifImg').src = imgSrc;
+        $('lblGifExportInfo').textContent = `✅ GIF 動圖 • ${gw}×${gh}px • ${fps}fps • ${durSec} 秒 • ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+        $('gifExportProgressWrap').classList.add('hidden');
+        $('exportedGifResultWrap').classList.remove('hidden');
+
+        const canShare = canNativeShareFile(blob, filename, 'image/gif');
+        $('btnShareGif').classList.toggle('hidden', !canShare);
+        showToast('🎞️ 動態 GIF 編碼完成！iPhone 可直接長按儲存相簿');
+      } catch (err) {
+        $('gifExportProgressWrap').classList.add('hidden');
+        if (err && err.message === 'ABORTED') {
+          showToast('已取消 GIF 編碼');
+        } else {
+          showToast('❌ GIF 生成失敗：' + (err && err.message ? err.message : '請檢查網路連線後再試'));
+        }
+      } finally {
+        isEncodingGif = false;
+        $('btnStartGifExport').disabled = false;
+        $('btnCancelGifExport').classList.add('hidden');
+        // Restore videos to their previous position & playback state
+        for (const { slot, wasPaused, prevTime } of savedVideoStates) {
+          if (slot && slot.video) {
+            await seekVideoSafe(slot.video, prevTime, 300);
+            if (!wasPaused) slot.video.play().catch(() => {});
+          }
+        }
+        syncVideoControlBar();
+        updateAnimLoop();
+        syncExportModalUI();
+      }
+    }
+
+    function openExport() {
+      gifExportDuration = Math.min(state.exportDuration, 6);
+      state.exportMode = 'image';
+      generateExportImage();
+      syncExportModalUI();
+      $('exportModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeExport() {
+      cancelOngoingDynamicExports();
+      $('exportModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
 
     $('btnMainExport').addEventListener('click', openExport);
     $('btnTopExport').addEventListener('click', openExport);
     $('btnCloseExport').addEventListener('click', closeExport);
     $('exportModal').addEventListener('click', (e) => { if (e.target === $('exportModal')) closeExport(); });
+
+    document.querySelectorAll('.exp-mode-btn').forEach(b => b.addEventListener('click', () => {
+      if (isRecordingVideo || isEncodingGif) {
+        return showToast('⏳ 請等待目前輸出完成或先按「取消」');
+      }
+      state.exportMode = b.dataset.expMode;
+      if (state.exportMode === 'image') generateExportImage();
+      syncExportModalUI();
+    }));
 
     document.querySelectorAll('.fmt-btn').forEach(b => b.addEventListener('click', () => {
       state.exportFmt = b.dataset.fmt;
@@ -2011,21 +2941,37 @@
       document.querySelectorAll('.res-btn').forEach(x => { const a = x === b; x.classList.toggle('bg-[#1E344B]', a); x.classList.toggle('text-white', a); x.classList.toggle('text-[#1E344B]', !a); });
       generateExportImage();
     }));
+    document.querySelectorAll('.gif-dur-btn').forEach(b => b.addEventListener('click', () => {
+      gifExportDuration = Math.min(Number(b.dataset.gifDur) || 5, 6);
+      syncExportModalUI();
+    }));
 
-    $('btnNativeShare').addEventListener('click', async () => {
-      if (!lastBlob) return;
-      try { await navigator.share({ files: [new File([lastBlob], getExportFilename(), { type: lastBlob.type })], title: 'gaifong.guide poster' }); }
-      catch (e) { if (e.name !== 'AbortError') showToast('請直接長按上方圖片選擇「儲存到相片」'); }
+    $('btnNativeShare').addEventListener('click', () => {
+      shareArtifactFile(lastBlob, getExportFilename(), lastBlob ? lastBlob.type : 'image/png', '請直接長按上方圖片選擇「儲存到相片」');
+    });
+    $('btnDirectDownload').addEventListener('click', () => {
+      downloadArtifactFile(lastBlob, getExportFilename());
     });
 
-    $('btnDirectDownload').addEventListener('click', () => {
-      try {
-        const u = URL.createObjectURL(lastBlob);
-        const a = document.createElement('a'); a.href = u; a.download = getExportFilename();
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(u), 4000);
-        showToast('⬇️ 已開始下載！如手機無反應，請長按圖片儲存');
-      } catch (e) { showToast('請直接長按上方圖片儲存'); }
+    $('btnStartVideoExport').addEventListener('click', startVideoExport);
+    $('btnCancelVideoExport').addEventListener('click', () => {
+      videoExportAborted = true;
+      try { if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') activeMediaRecorder.stop(); } catch (e) {}
+    });
+    $('btnShareVideo').addEventListener('click', () => {
+      if (lastVideoArtifact) shareArtifactFile(lastVideoArtifact.blob, lastVideoArtifact.filename, lastVideoArtifact.mime, '請改用下方「⬇️ 下載檔案」按鈕儲存短片');
+    });
+    $('btnDownloadVideo').addEventListener('click', () => {
+      if (lastVideoArtifact) downloadArtifactFile(lastVideoArtifact.blob, lastVideoArtifact.filename);
+    });
+
+    $('btnStartGifExport').addEventListener('click', startGifExport);
+    $('btnCancelGifExport').addEventListener('click', () => { gifExportAborted = true; });
+    $('btnShareGif').addEventListener('click', () => {
+      if (lastGifArtifact) shareArtifactFile(lastGifArtifact.blob, lastGifArtifact.filename, 'image/gif', '請直接長按上方 GIF 選擇「儲存到相片」');
+    });
+    $('btnDownloadGif').addEventListener('click', () => {
+      if (lastGifArtifact) downloadArtifactFile(lastGifArtifact.blob, lastGifArtifact.filename);
     });
 
     // =========================================================================
