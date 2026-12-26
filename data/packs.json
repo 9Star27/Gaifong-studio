@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T11:03:49.286Z",
+  "updatedAt": "2026-12-26T11:08:57.764Z",
   "announcement": "📢 隊友請揀範本＋換真實相片，去「貼紙庫」可無限新增小卡通並自由縮放！",
   "customStickers": [
     {
@@ -296,6 +296,42 @@
           "y": 95,
           "scale": 85,
           "rot": -10,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-1798283330408",
+      "emoji": "📝",
+      "name": "空白範本（由零開始）",
+      "layout": "event",
+      "palette": "warm_cream",
+      "ratio": "1:1",
+      "tag": "WINTER MEGA EVENT • HONG KONG",
+      "title": "AIA CARNIVAL 2027",
+      "subtitle": "Thrill Rides, Circus POP & Live Music • 友邦嘉年華",
+      "date": "NOW – FEB 21",
+      "location": "Central Harbourfront Event Space (中環海濱)",
+      "transport": "MTR Central / HK Station, or 1-min from Star Ferry",
+      "extra": "Off-peak from HK$95! Closed Jan 15–16",
+      "details": "Classic rides, giant plushie skill games, 60-min Circus POP & Dim Sum Raves at Blue Girl Dai Pai Dong!",
+      "stickers": [
+        {
+          "stickerId": "e_ferris",
+          "x": 100,
+          "y": 100,
+          "scale": 95,
+          "rot": -10,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "d_bunting",
+          "x": 970,
+          "y": 105,
+          "scale": 95,
+          "rot": 8,
           "flipX": false,
           "dieCut": true
         }
