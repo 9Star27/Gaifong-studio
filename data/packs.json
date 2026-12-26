@@ -1,0 +1,286 @@
+{
+  "updatedAt": "2026-12-26T10:52:14.875Z",
+  "announcement": "📢 隊友請揀範本＋換真實相片，去「貼紙庫」可無限新增小卡通並自由縮放！",
+  "customStickers": [],
+  "templates": [
+    {
+      "id": "tpl-aia",
+      "emoji": "🎡",
+      "name": "AIA 友邦嘉年華",
+      "layout": "event",
+      "palette": "warm_cream",
+      "ratio": "1:1",
+      "tag": "WINTER MEGA EVENT • HONG KONG",
+      "title": "AIA CARNIVAL 2027",
+      "subtitle": "Thrill Rides, Circus POP & Live Music • 友邦嘉年華",
+      "date": "NOW – FEB 21",
+      "location": "Central Harbourfront Event Space (中環海濱)",
+      "transport": "MTR Central / HK Station, or 1-min from Star Ferry",
+      "extra": "Off-peak from HK$95! Closed Jan 15–16",
+      "details": "Classic rides, giant plushie skill games, 60-min Circus POP & Dim Sum Raves at Blue Girl Dai Pai Dong!",
+      "stickers": [
+        {
+          "stickerId": "e_ferris",
+          "x": 100,
+          "y": 100,
+          "scale": 95,
+          "rot": -10,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "d_bunting",
+          "x": 970,
+          "y": 105,
+          "scale": 95,
+          "rot": 8,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-cny",
+      "emoji": "🧧",
+      "name": "新春年宵／花車巡遊",
+      "layout": "list",
+      "palette": "cny_gold",
+      "ratio": "1:1",
+      "tag": "LUNAR NEW YEAR SPECIAL • 2027",
+      "title": "HK LUNAR NEW YEAR GUIDE",
+      "subtitle": "Flower Markets & Night Parade • 年宵及花車巡遊",
+      "date": "JAN 31 – FEB 6",
+      "location": "Victoria Park Fair: 400 stalls of peach blossoms & street food",
+      "transport": "CNY Night Parade: Feb 6 evening in TST — free roadside viewing!",
+      "extra": "Bring cash & Octopus! Many stalls don’t take foreign cards.",
+      "details": "Soak in the most festive week of the year in Hong Kong—wear red, walk for good luck (行大運), and celebrate like a local!",
+      "stickers": [
+        {
+          "stickerId": "e_lion",
+          "x": 960,
+          "y": 110,
+          "scale": 95,
+          "rot": 10,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "e_blossom",
+          "x": 100,
+          "y": 940,
+          "scale": 95,
+          "rot": -8,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-tram",
+      "emoji": "🚃",
+      "name": "香港電車「叮叮」",
+      "layout": "ticket",
+      "palette": "tram_green",
+      "ratio": "1:1",
+      "tag": "ICONIC HK RIDE • SINCE 1904",
+      "title": "HONG KONG TRAM • 叮叮",
+      "subtitle": "The Most Romantic Slow Ride on HK Island",
+      "date": "HK$3.30",
+      "location": "HK Island East-West (Wan Chai → North Point)",
+      "transport": "Board at rear, pay at front when getting off",
+      "extra": "Grab the Upper Deck Front Seat for best views!",
+      "details": "Ride through Chun Yeung Street wet market for an unforgettable local view!",
+      "stickers": [
+        {
+          "stickerId": "t_tram",
+          "x": 960,
+          "y": 945,
+          "scale": 95,
+          "rot": 6,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "d_mustgo",
+          "x": 110,
+          "y": 95,
+          "scale": 85,
+          "rot": -12,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-food",
+      "emoji": "🧋",
+      "name": "茶記：奶茶＆菠蘿油",
+      "layout": "food",
+      "palette": "sunset_org",
+      "ratio": "1:1",
+      "tag": "MUST-TRY HK COMFORT FOOD",
+      "title": "MILK TEA & PINEAPPLE BUN",
+      "subtitle": "Cha Chaan Teng Classics • 絲襪奶茶＆菠蘿油",
+      "date": "HK$38 • ★★★★★",
+      "location": "Kam Wah Cafe (Prince Edward) / Lan Fong Yuen",
+      "transport": "MTR Prince Edward Exit B2 (3 mins walk)",
+      "extra": "Say \"Dung Naai Caa, Siu Tim\" for less sweet!",
+      "details": "Warm crunchy sugar crust melting cold salted butter—paired with silky Hong Kong black tea.",
+      "stickers": [
+        {
+          "stickerId": "f_milktea",
+          "x": 110,
+          "y": 115,
+          "scale": 95,
+          "rot": -10,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "f_bolobao",
+          "x": 965,
+          "y": 940,
+          "scale": 95,
+          "rot": 8,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-canto",
+      "emoji": "🗣️",
+      "name": "廣東話教室：唔該有落",
+      "layout": "cantonese",
+      "palette": "cny_gold",
+      "ratio": "1:1",
+      "tag": "CANTONESE 101 • 廣東話教室",
+      "title": "唔該有落！",
+      "subtitle": "M4 Goi1 Yau5 Lok6",
+      "date": "NEXT STOP, PLEASE!",
+      "location": "Riding a HK Minibus (小巴) — no stop button on red vans!",
+      "transport": "Shout it loudly 100m before your stop so the driver hears.",
+      "extra": "唔該 (M4 Goi1) = Excuse me / Thank you",
+      "details": "Mastering this single phrase unlocks Hong Kong’s fastest local transport—from Sai Kung to Stanley!",
+      "stickers": [
+        {
+          "stickerId": "t_minibus",
+          "x": 960,
+          "y": 110,
+          "scale": 95,
+          "rot": 8,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "d_bubble",
+          "x": 115,
+          "y": 110,
+          "scale": 90,
+          "rot": -8,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-hike",
+      "emoji": "⛰️",
+      "name": "龍脊山海日落行山",
+      "layout": "magazine",
+      "palette": "matcha_retro",
+      "ratio": "4:5",
+      "tag": "WINTER HIKING • BEGINNER FRIENDLY",
+      "title": "DRAGON’S BACK TRAIL",
+      "subtitle": "30 Mins From City to Ocean Ridges • 龍脊",
+      "date": "SHEK O • 2.5 HRS",
+      "location": "MTR Shau Kei Wan Exit A3 → Bus 9 to To Tei Wan",
+      "transport": "★★☆☆☆ Easy-Moderate (8.5 km)",
+      "extra": "Take Bus 9 down to Shek O Beach for dinner!",
+      "details": "Cool, dry winter weather makes this ridge hike a must-do with sweeping views of Shek O & the South China Sea!",
+      "stickers": [
+        {
+          "stickerId": "d_camera",
+          "x": 960,
+          "y": 120,
+          "scale": 90,
+          "rot": 10,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-compare",
+      "emoji": "🏮",
+      "name": "油麻地日與夜對比",
+      "layout": "compare",
+      "palette": "neon_night",
+      "ratio": "1:1",
+      "tag": "KOWLOON HERITAGE WALK",
+      "title": "YAU MA TEI & TEMPLE ST.",
+      "subtitle": "Old Hong Kong Charm: Day vs. Night • 日與夜",
+      "date": "MTR YAU MA TEI C",
+      "location": "Day: Historic Tin Hau Temple & Fruit Market",
+      "transport": "Night: Glowing street stalls & sizzling claypot rice",
+      "extra": "Bring cash for night market snacks!",
+      "details": "Walk from quiet heritage temples in the afternoon straight into Hong Kong’s most atmospheric night market!",
+      "stickers": [
+        {
+          "stickerId": "e_lantern",
+          "x": 965,
+          "y": 105,
+          "scale": 95,
+          "rot": 10,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "f_claypot",
+          "x": 105,
+          "y": 940,
+          "scale": 90,
+          "rot": -8,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    },
+    {
+      "id": "tpl-post",
+      "emoji": "⛵",
+      "name": "啟德海濱明信片",
+      "layout": "postcard",
+      "palette": "ferry_teal",
+      "ratio": "1:1",
+      "tag": "GREETINGS FROM KAI TAK",
+      "title": "KAI TAK & HARBOURFRONT",
+      "subtitle": "Sky Garden, Sunset Views & SailGP Spot • 啟德海濱",
+      "date": "HK POST",
+      "location": "MTR Kai Tak Exit C → Walk via AIRSIDE to Sky Garden",
+      "transport": "Best at 5:00 PM for golden hour & harbour breeze",
+      "extra": "Nearby: Kwun Tong Promenade & East Coast Park",
+      "details": "Built on Hong Kong’s former airport runway—now a breezy waterfront park perfect for sunset picnics!",
+      "stickers": [
+        {
+          "stickerId": "e_sail",
+          "x": 955,
+          "y": 935,
+          "scale": 95,
+          "rot": 6,
+          "flipX": false,
+          "dieCut": true
+        },
+        {
+          "stickerId": "d_free",
+          "x": 110,
+          "y": 95,
+          "scale": 85,
+          "rot": -10,
+          "flipX": false,
+          "dieCut": true
+        }
+      ]
+    }
+  ]
+}
