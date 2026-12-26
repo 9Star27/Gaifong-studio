@@ -307,9 +307,24 @@
             <textarea id="inpDetails" rows="3" placeholder="請輸入活動亮點或文化故事簡介..." class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-sm font-medium focus:outline-none focus:border-[#1E344B]"></textarea>
           </div>
 
-          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 border border-dashed border-[#1E344B]/30 text-xs font-bold text-[#1E344B]">
-            <span>🔒</span>
-            <span>頁尾永久鎖定：IG @gaifong.guide • HKYAS 十全十美 • HK Young Ambassador</span>
+          <div class="p-3 rounded-xl bg-[#FDF8EE] border border-[#1E344B]/15 space-y-2.5">
+            <label for="chkWatermarkMain" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-black text-[#1E344B]">🏷️ 顯示底部 IG 水印</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="lblWatermarkMainState" class="text-[11px] font-extrabold text-emerald-700">已開啟</span>
+                <input id="chkWatermarkMain" type="checkbox" checked class="w-4 h-4 accent-[#1E344B] cursor-pointer rounded" />
+              </div>
+            </label>
+            <div id="footerEditorWrap" class="space-y-1.5 pt-1 border-t border-[#1E344B]/10">
+              <div class="flex items-center justify-between gap-2">
+                <label for="inpFooterText" class="text-[11px] font-bold text-slate-600">頁尾品牌文字</label>
+                <button id="btnResetFooterText" type="button" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-50 border border-[#1E344B]/20 text-[11px] font-extrabold text-[#1E344B] active:scale-95">🔄 還原官方字樣</button>
+              </div>
+              <input id="inpFooterText" type="text" placeholder="IG @gaifong.guide • HKYAS 十全十美 • HK Young Ambassador" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 bg-white text-xs font-bold text-[#1E344B] focus:outline-none focus:border-[#1E344B]" />
+            </div>
+            <p id="footerHiddenHint" class="hidden text-[11px] font-semibold text-slate-500">已關閉底部水印，外框與相框會自動向下延伸填滿底部空間（零留白）。</p>
           </div>
         </div>
       </div>
@@ -366,6 +381,15 @@
         <h3 class="text-base font-black text-[#1E344B]">📤 匯出作品 (Export Studio)</h3>
         <button id="btnCloseExport" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-[#1E344B]">✕</button>
       </div>
+
+      <!-- Bidirectional Synced Watermark Toggle (Top of Export Modal) -->
+      <label for="chkWatermarkExport" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FDF8EE] border border-[#1E344B]/15 cursor-pointer select-none">
+        <span class="text-xs font-black text-[#1E344B]">🏷️ 顯示底部 IG 水印</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="lblWatermarkExportState" class="text-[11px] font-extrabold text-emerald-700">已開啟</span>
+          <input id="chkWatermarkExport" type="checkbox" checked class="w-4 h-4 accent-[#1E344B] cursor-pointer rounded" />
+        </div>
+      </label>
 
       <!-- 3 Export Mode Tabs -->
       <div class="grid grid-cols-3 gap-1 bg-[#F4EFE6] p-1 rounded-2xl border border-[#1E344B]/10">
@@ -764,6 +788,8 @@
       };
     }
 
+    const DEFAULT_FOOTER_TEXT = 'IG @gaifong.guide • HKYAS 十全十美 • HK Young Ambassador';
+
     const state = {
       activeTemplateId: null,
       layout: 'event',
@@ -771,6 +797,8 @@
       ratio: '1:1',
       titleScale: 100,
       touchMode: 'sticker', // 'sticker' | 'photo'
+      showWatermark: true,
+      footerText: DEFAULT_FOOTER_TEXT,
       // Text fields
       tag: '', title: '', subtitle: '', date: '',
       location: '', transport: '', extra: '', details: '',
@@ -1265,7 +1293,8 @@
 
       c.fillStyle = p.ink; c.textAlign = 'left'; c.textBaseline = 'middle';
       c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif';
-      c.fillText('IG @gaifong.guide  •  HKYAS 十全十美  •  HK Young Ambassador', 68, fy, W - 260);
+      const fTxt = (typeof state.footerText === 'string') ? state.footerText : DEFAULT_FOOTER_TEXT;
+      c.fillText(fTxt, 68, fy, W - 260);
 
       c.textAlign = 'right'; c.font = '800 15.5px Montserrat, sans-serif';
       const rTxt = 'SAVE & SHARE';
@@ -1351,6 +1380,8 @@
       const W = 1080;
       const H = state.ratio === '4:5' ? 1350 : 1080;
       const extraH = H - 1080;
+      const footerGain = state.showWatermark ? 0 : 34;
+      const effExtraH = extraH + footerGain;
       const p = PALETTES[state.palette] || PALETTES['warm_cream'];
       activePhotoRects = [null, null];
 
@@ -1361,7 +1392,7 @@
 
       const L = state.layout;
       if (L !== 'magazine') {
-        box(c, 26, 26, W - 52, H - 86, 28, p.bg, p.ink, 4);
+        box(c, 26, 26, W - 52, state.showWatermark ? (H - 86) : (H - 52), 28, p.bg, p.ink, 4);
       }
 
       if (L === 'event') {
@@ -1377,7 +1408,7 @@
         c.font = '700 20px Montserrat, "Noto Sans TC", sans-serif';
         c.fillStyle = p.muted; c.fillText(state.subtitle || '', 540, 210, 780);
 
-        const midH = 540 + extraH;
+        const midH = 540 + effExtraH;
         box(c, 54, 244, 128, midH, 22, p.surface, p.ink, 4);
         c.fillStyle = p.ink; c.textAlign = 'center';
         ['D','A','T','E','•','日','期'].forEach((ch, i) => {
@@ -1390,7 +1421,7 @@
 
         drawPhotoSlot(c, 0, { x: 204, y: 244, w: 822, h: midH }, p, 14, 3.8, 'corners');
 
-        const by = 808 + extraH;
+        const by = 808 + effExtraH;
         box(c, 54, by, 972, 186, 22, p.surface, p.ink, 4);
         box(c, 78, by - 18, 300, 34, 17, p.primary, p.ink, 3);
         c.fillStyle = p.isDark ? '#161A2B' : p.ink; c.textAlign = 'center'; c.font = '800 16px Montserrat, "Noto Sans TC", sans-serif';
@@ -1416,7 +1447,7 @@
         c.fillStyle = p.muted; c.font = '700 20px Montserrat, "Noto Sans TC", sans-serif';
         c.fillText(state.subtitle || '', 540, 178, 820);
 
-        const polH = 540 + extraH;
+        const polH = 540 + effExtraH;
         box(c, 84, 210, 912, polH, 20, p.surface, p.ink, 4);
         drawPhotoSlot(c, 0, { x: 106, y: 232, w: 868, h: polH - 72 }, p, 12);
         c.font = '900 20px Montserrat, sans-serif';
@@ -1426,7 +1457,7 @@
         c.fillStyle = p.ink; c.font = '700 17px Montserrat, "Noto Sans TC", sans-serif';
         c.fillText(wrapLines(c, state.details, 840, 1)[0] || '', 540, 210 + polH - 22);
 
-        const by = 776 + extraH;
+        const by = 776 + effExtraH;
         box(c, 84, by, 444, 214, 20, p.surface, p.ink, 4);
         box(c, 552, by, 444, 214, 20, p.surface, p.ink, 4);
         box(c, 106, by + 18, 170, 32, 16, p.primary, p.ink, 2.8);
@@ -1445,8 +1476,8 @@
       }
 
       else if (L === 'ticket') {
-        const tx = 64, ty = 64, tw = 952, th = 928 + extraH;
-        const tearY = 716 + extraH;
+        const tx = 64, ty = 64, tw = 952, th = 928 + effExtraH;
+        const tearY = 716 + effExtraH;
         box(c, tx, ty, tw, th, 26, p.surface, p.ink, 4.2);
 
         box(c, tx + 24, ty + 24, tw - 48, 124, 18, p.primary, p.ink, 3.5);
@@ -1460,7 +1491,7 @@
         c.fillStyle = p.secondary; c.textAlign = 'center'; c.font = '900 22px Montserrat, sans-serif';
         c.fillText(state.date || 'HK$3.30', tx + tw - 131, ty + 84, 140);
 
-        drawPhotoSlot(c, 0, { x: tx + 28, y: ty + 170, w: tw - 56, h: 454 + extraH }, p, 14);
+        drawPhotoSlot(c, 0, { x: tx + 28, y: ty + 170, w: tw - 56, h: 454 + effExtraH }, p, 14);
 
         c.save(); c.strokeStyle = p.ink; c.lineWidth = 3.5; c.setLineDash([12, 10]);
         c.beginPath(); c.moveTo(tx + 28, tearY); c.lineTo(tx + tw - 28, tearY); c.stroke(); c.restore();
@@ -1500,7 +1531,7 @@
         c.fillStyle = p.primary; c.font = '900 22px Montserrat, sans-serif';
         c.fillText(`= "${state.date || 'NEXT STOP, PLEASE!'}"`, 540, 336, 860);
 
-        const midY = 384, midH = 420 + extraH;
+        const midY = 384, midH = 420 + effExtraH;
         drawPhotoSlot(c, 0, { x: 74, y: midY, w: 430, h: midH }, p, 20);
         box(c, 528, midY, 478, midH, 24, p.surface, p.ink, 4);
 
@@ -1515,7 +1546,7 @@
           cy += 64 + Math.max(1, lines.length) * 24;
         });
 
-        const by = 828 + extraH;
+        const by = 828 + effExtraH;
         box(c, 74, by, 932, 162, 22, p.primary, p.ink, 4);
         c.fillStyle = '#FFFFFF'; c.textAlign = 'left'; c.font = '800 18px Montserrat, "Noto Sans TC", sans-serif';
         c.fillText('💡 CULTURAL NOTE • 文化小貼士', 104, by + 36);
@@ -1524,7 +1555,7 @@
       }
 
       else if (L === 'magazine') {
-        const heroH = H - 56;
+        const heroH = state.showWatermark ? (H - 56) : H;
         drawPhotoSlot(c, 0, { x: 0, y: 0, w: W, h: heroH }, p, 0, 0);
         // Gradient scrim for legibility
         const grad = c.createLinearGradient(0, heroH * 0.4, 0, heroH);
@@ -1569,7 +1600,7 @@
         fitFont(c, state.title || 'YAU MA TEI', 42, 700);
         c.fillStyle = p.ink; c.fillText(state.title || 'YAU MA TEI', 540, 132);
 
-        const pY = 196, pH = 524 + extraH;
+        const pY = 196, pH = 524 + effExtraH;
         drawPhotoSlot(c, 0, { x: 58, y: pY, w: 468, h: pH }, p, 18);
         drawPhotoSlot(c, 1, { x: 554, y: pY, w: 468, h: pH }, p, 18);
 
@@ -1601,10 +1632,10 @@
         fitFont(c, state.title || 'FESTIVE GUIDE', 44, 870);
         c.fillText(state.title || 'FESTIVE GUIDE', 102, 150);
 
-        const pH = 406 + extraH;
+        const pH = 406 + effExtraH;
         drawPhotoSlot(c, 0, { x: 74, y: 214, w: 932, h: pH }, p, 20);
 
-        const by = 642 + extraH;
+        const by = 642 + effExtraH;
         box(c, 74, by, 932, 348, 24, p.surface, p.ink, 4);
         c.fillStyle = p.primary; c.textAlign = 'left'; c.font = '900 19px Montserrat, "Noto Sans TC", sans-serif';
         c.fillText(`✅ 3 KEY HIGHLIGHTS • ${state.subtitle || '攻略重點'}`, 104, by + 38, 870);
@@ -1624,7 +1655,7 @@
       }
 
       else if (L === 'postcard') {
-        box(c, 54, 54, 972, 940 + extraH, 16, p.surface, p.ink, 4, true);
+        box(c, 54, 54, 972, 940 + effExtraH, 16, p.surface, p.ink, 4, true);
         c.textAlign = 'left'; c.textBaseline = 'middle';
         c.fillStyle = p.secondary; c.font = '800 18px Montserrat, sans-serif';
         c.fillText((state.tag || 'GREETINGS FROM HONG KONG').toUpperCase(), 92, 98, 660);
@@ -1641,9 +1672,9 @@
         c.font = '800 28px sans-serif'; c.fillText('⛵', sx + sw / 2, sy + 82);
         c.fillStyle = p.muted; c.font = '700 12px Montserrat, sans-serif'; c.fillText('2027', sx + sw / 2, sy + 110);
 
-        const pH = 472 + extraH;
+        const pH = 472 + effExtraH;
         drawPhotoSlot(c, 0, { x: 92, y: 224, w: 896, h: pH }, p, 14);
-        const ny = 720 + extraH;
+        const ny = 720 + effExtraH;
         box(c, 92, ny, 896, 242, 16, p.bg, p.ink, 3.5);
         c.textAlign = 'left'; c.fillStyle = p.primary; c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif';
         c.fillText(`🗺️ ${state.location || ''}`, 120, ny + 38, 840);
@@ -1655,8 +1686,10 @@
         wrapLines(c, state.details, 840, 3).forEach((ln, i) => c.fillText(ln, 120, ny + 162 + i * 25));
       }
 
-      // Permanent Locked Brand Footer
-      drawLockedFooter(c, W, H, p);
+      // Optional Brand Watermark Footer (hidden cleanly when disabled)
+      if (state.showWatermark) {
+        drawLockedFooter(c, W, H, p);
+      }
 
       // Unlimited Stickers ALWAYS on Top Layer
       drawActiveStickers(c, isExport);
@@ -1870,6 +1903,15 @@
       $('inpLocation').value = state.location; $('inpTransport').value = state.transport;
       $('inpExtra').value = state.extra; $('inpDetails').value = state.details;
       $('rngTitleScale').value = state.titleScale;
+      if ($('inpFooterText').value !== state.footerText) $('inpFooterText').value = state.footerText;
+      $('chkWatermarkMain').checked = state.showWatermark;
+      $('chkWatermarkExport').checked = state.showWatermark;
+      $('lblWatermarkMainState').textContent = state.showWatermark ? '已開啟' : '已隱藏';
+      $('lblWatermarkMainState').className = state.showWatermark ? 'text-[11px] font-extrabold text-emerald-700' : 'text-[11px] font-extrabold text-slate-500';
+      $('lblWatermarkExportState').textContent = state.showWatermark ? '已開啟' : '已隱藏';
+      $('lblWatermarkExportState').className = state.showWatermark ? 'text-[11px] font-extrabold text-emerald-700' : 'text-[11px] font-extrabold text-slate-500';
+      $('footerEditorWrap').classList.toggle('hidden', !state.showWatermark);
+      $('footerHiddenHint').classList.toggle('hidden', state.showWatermark);
 
       const isCompare = state.layout === 'compare';
       $('photoLabel1').classList.toggle('hidden', !isCompare);
@@ -2590,6 +2632,11 @@
       const panel = $(`expPanel-${state.exportMode}`);
       if (panel) panel.classList.remove('hidden');
 
+      $('chkWatermarkExport').checked = state.showWatermark;
+      $('chkWatermarkExport').disabled = isRecordingVideo || isEncodingGif;
+      $('lblWatermarkExportState').textContent = state.showWatermark ? '已開啟' : '已隱藏';
+      $('lblWatermarkExportState').className = state.showWatermark ? 'text-[11px] font-extrabold text-emerald-700' : 'text-[11px] font-extrabold text-slate-500';
+
       $('btnStartVideoExport').textContent = isRecordingVideo
         ? '🔴 錄製中...'
         : `🎬 開始錄製短片 (${state.exportDuration}秒)`;
@@ -2921,6 +2968,41 @@
     $('btnTopExport').addEventListener('click', openExport);
     $('btnCloseExport').addEventListener('click', closeExport);
     $('exportModal').addEventListener('click', (e) => { if (e.target === $('exportModal')) closeExport(); });
+
+    function setShowWatermark(enabled) {
+      if (isRecordingVideo || isEncodingGif) {
+        $('chkWatermarkMain').checked = state.showWatermark;
+        $('chkWatermarkExport').checked = state.showWatermark;
+        return showToast('⏳ 請等待目前輸出完成後再切換水印');
+      }
+      state.showWatermark = Boolean(enabled);
+      syncUI();
+      renderPreview();
+      const exportOpen = !$('exportModal').classList.contains('hidden');
+      if (exportOpen) {
+        if (state.exportMode === 'image') generateExportImage();
+        syncExportModalUI();
+      }
+      showToast(state.showWatermark ? '🏷️ 已開啟底部 IG 水印' : '🏷️ 已隱藏底部水印，排版已自動填滿');
+    }
+    $('chkWatermarkMain').addEventListener('change', (e) => setShowWatermark(e.target.checked));
+    $('chkWatermarkExport').addEventListener('change', (e) => setShowWatermark(e.target.checked));
+    $('inpFooterText').addEventListener('input', () => {
+      state.footerText = $('inpFooterText').value;
+      renderPreview();
+      if (!$('exportModal').classList.contains('hidden') && state.exportMode === 'image') {
+        generateExportImage();
+      }
+    });
+    $('btnResetFooterText').addEventListener('click', () => {
+      state.footerText = DEFAULT_FOOTER_TEXT;
+      syncUI();
+      renderPreview();
+      if (!$('exportModal').classList.contains('hidden') && state.exportMode === 'image') {
+        generateExportImage();
+      }
+      showToast('🔄 已還原官方頁尾字樣');
+    });
 
     document.querySelectorAll('.exp-mode-btn').forEach(b => b.addEventListener('click', () => {
       if (isRecordingVideo || isEncodingGif) {
