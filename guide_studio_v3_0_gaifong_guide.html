@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>街坊 Guide Studio v3.0 (@gaifong.guide)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Montserrat:wght@600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: "Noto Sans TC", "Montserrat", -apple-system, BlinkMacSystemFont, "PingFang HK", sans-serif;
+      background-color: #F4EFE6;
+      color: #1E344B;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(30, 52, 75, 0.22); border-radius: 999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #posterCanvas { cursor: grab; display: block; width: 100%; height: auto; touch-action: none; }
+    #posterCanvas:active { cursor: grabbing; }
+    /* Crucial for iOS Safari long-press save to Photos */
+    #exportedImg {
+      user-select: auto !important;
+      -webkit-user-select: auto !important;
+      -webkit-touch-callout: default !important;
+      pointer-events: auto !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP APP BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-[#1E344B] text-[#FDF8EE] shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#F4B844] text-[#1E344B] font-black text-xs sm:text-sm flex items-center justify-center border-2 border-[#FDF8EE]/40 shrink-0 shadow-sm">
+          街坊
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-black tracking-wide truncate">街坊 Guide Studio</h1>
+            <span id="cloudBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-[#FDF8EE] shrink-0">
+              <span id="cloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="cloudLabel">本機模式</span>
+            </span>
+          </div>
+          <p class="text-[10px] sm:text-[11px] text-[#FDF8EE]/75 truncate">@gaifong.guide • v3.0</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnAdminToggle" type="button" class="px-2.5 py-2 sm:px-3 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center gap-1 transition active:scale-95">
+          <span id="adminBtnIcon">🔐</span><span>管理員</span>
+        </button>
+        <button id="btnTopExport" type="button" class="px-3 py-2 sm:px-4 rounded-xl bg-[#F4B844] hover:bg-[#F7C55E] text-[#1E344B] text-xs sm:text-sm font-extrabold flex items-center gap-1 shadow-sm transition active:scale-95">
+          <span>📤</span><span>匯出</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== DISMISSIBLE TEAM ANNOUNCEMENT ==================== -->
+  <div id="announcementBar" class="bg-[#FFF4D6] border-b border-[#F4B844]/50 text-[#1E344B]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 text-xs font-bold">
+      <span id="announcementText" class="truncate sm:whitespace-normal">📢 隊友請揀範本＋換真實相片，去「貼紙庫」可無限新增小卡通並自由縮放！</span>
+      <button id="btnDismissBanner" type="button" class="w-6 h-6 rounded-full hover:bg-[#1E344B]/10 flex items-center justify-center text-xs shrink-0">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+
+    <!-- LEFT COLUMN: LIVE CANVAS PREVIEW & STICKER INSPECTOR -->
+    <section class="lg:col-span-5 lg:sticky lg:top-16 space-y-3">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-[#1E344B]/12 shadow-sm">
+        <!-- Preview Header -->
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold text-[#1E344B] truncate" id="previewTitleLabel">即時預覽</h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="inline-flex rounded-lg bg-[#F4EFE6] p-0.5 border border-[#1E344B]/10">
+              <button type="button" data-ratio="1:1" class="ratio-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#1E344B] text-[#FDF8EE]">1:1</button>
+              <button type="button" data-ratio="4:5" class="ratio-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold text-[#1E344B]">4:5</button>
+            </div>
+            <button id="btnTogglePreview" type="button" class="lg:hidden px-2 py-1 rounded-lg bg-[#F4EFE6] text-[11px] font-bold text-[#1E344B]">收起</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Preview Body -->
+        <div id="previewCanvasWrapper" class="space-y-2.5">
+          <div class="mx-auto w-full max-w-[350px] sm:max-w-[440px] lg:max-w-full rounded-xl overflow-hidden bg-[#FDF8EE] shadow-lg ring-1 ring-[#1E344B]/15">
+            <canvas id="posterCanvas" width="1080" height="1080"></canvas>
+          </div>
+
+          <!-- Quick Mode Toggle: Move Photo vs Edit Stickers + Clear Stickers -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 bg-[#FDF8EE] p-1.5 rounded-xl border border-[#1E344B]/12">
+            <div class="inline-flex gap-1">
+              <button type="button" data-touch-mode="sticker" class="touch-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#1E344B] text-white transition">✨ 編輯貼紙</button>
+              <button type="button" data-touch-mode="photo" class="touch-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-[#1E344B] hover:bg-white transition">🖼️ 移動相片</button>
+            </div>
+            <button id="btnClearStickers" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-[#1E344B]/15 text-[11px] font-bold text-rose-600 active:scale-95">🧹 清空貼紙 (<span id="activeStickerCount">0</span>)</button>
+          </div>
+
+          <!-- SELECTED STICKER INSPECTOR BAR (Shown whenever a sticker is selected) -->
+          <div id="stickerInspector" class="hidden p-3 rounded-xl bg-[#EEF6FB] border-2 border-[#4C9199] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-[#1E344B]">✨ 已選取貼紙：<span id="lblSelectedStickerName" class="text-[#4C9199]">小卡通</span></span>
+              <button id="btnDeselectSticker" type="button" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white text-slate-600 border border-slate-200">完成</button>
+            </div>
+
+            <!-- Size Slider + Step Buttons -->
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold text-[#1E344B] w-14 shrink-0">大細 <span id="lblStickerScale">100%</span></span>
+              <button id="btnSizeDown" type="button" class="w-7 h-7 rounded-lg bg-white border border-[#1E344B]/20 font-black text-sm text-[#1E344B] active:scale-95">−</button>
+              <input id="rngStickerScale" type="range" min="30" max="250" value="100" class="flex-1 accent-[#1E344B] cursor-pointer" />
+              <button id="btnSizeUp" type="button" class="w-7 h-7 rounded-lg bg-white border border-[#1E344B]/20 font-black text-sm text-[#1E344B] active:scale-95">+</button>
+            </div>
+
+            <!-- Rotate Slider + 0° Reset -->
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold text-[#1E344B] w-14 shrink-0">旋轉 <span id="lblStickerRot">0°</span></span>
+              <input id="rngStickerRot" type="range" min="-180" max="180" value="0" class="flex-1 accent-[#1E344B] cursor-pointer" />
+              <button id="btnResetRot" type="button" class="px-2 h-7 rounded-lg bg-white border border-[#1E344B]/20 text-[11px] font-extrabold text-[#1E344B] active:scale-95">0°</button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-5 gap-1.5 pt-0.5">
+              <button id="btnStickerFlip" type="button" class="py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-[#1E344B]/15 text-[11px] font-extrabold text-[#1E344B] active:scale-95">↔️ 翻轉</button>
+              <button id="btnStickerFront" type="button" class="py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-[#1E344B]/15 text-[11px] font-extrabold text-[#1E344B] active:scale-95">⬆️ 置頂</button>
+              <button id="btnStickerDup" type="button" class="py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-[#1E344B]/15 text-[11px] font-extrabold text-[#1E344B] active:scale-95">📋 複製</button>
+              <button id="btnStickerDiecut" type="button" class="py-1.5 rounded-lg bg-[#1E344B] text-white border border-[#1E344B] text-[11px] font-extrabold active:scale-95">⬜ 白邊</button>
+              <button id="btnStickerDel" type="button" class="py-1.5 rounded-lg bg-[#E55347] text-white text-[11px] font-extrabold active:scale-95">🗑️ 刪除</button>
+            </div>
+          </div>
+
+          <!-- Photo Slot Selector (Only in compare layout) -->
+          <div id="quickPhotoSlotBar" class="hidden flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-[#1E344B]/10">
+            <span class="text-[11px] font-extrabold text-[#1E344B]">正在調整相片：</span>
+            <div class="inline-flex gap-1">
+              <button type="button" data-active-slot="0" class="slot-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#1E344B] text-white">相片 1</button>
+              <button type="button" data-active-slot="1" class="slot-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-white text-[#1E344B] border border-[#1E344B]/20">相片 2</button>
+            </div>
+          </div>
+
+          <!-- Photo Zoom & Directional Nudge -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div class="flex items-center gap-2 flex-1 min-w-[130px]">
+              <span class="text-[11px] font-bold text-slate-600 whitespace-nowrap">相片縮放 <span id="lblZoom" class="text-[#1E344B] font-extrabold">100%</span></span>
+              <input id="rngZoom" type="range" min="50" max="300" value="100" class="w-full accent-[#1E344B] cursor-pointer" />
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" class="nudge-btn w-7 h-7 rounded-lg bg-[#F4EFE6] text-[#1E344B] text-[11px] font-bold border border-[#1E344B]/15 active:scale-95" data-dx="-24" data-dy="0">◀</button>
+              <button type="button" class="nudge-btn w-7 h-7 rounded-lg bg-[#F4EFE6] text-[#1E344B] text-[11px] font-bold border border-[#1E344B]/15 active:scale-95" data-dx="0" data-dy="-24">▲</button>
+              <button type="button" class="nudge-btn w-7 h-7 rounded-lg bg-[#F4EFE6] text-[#1E344B] text-[11px] font-bold border border-[#1E344B]/15 active:scale-95" data-dx="0" data-dy="24">▼</button>
+              <button type="button" class="nudge-btn w-7 h-7 rounded-lg bg-[#F4EFE6] text-[#1E344B] text-[11px] font-bold border border-[#1E344B]/15 active:scale-95" data-dx="24" data-dy="0">▶</button>
+              <button type="button" id="btnResetPhotoPos" class="px-2 h-7 rounded-lg bg-[#F4EFE6] text-[#1E344B] text-[11px] font-extrabold border border-[#1E344B]/15 active:scale-95">置中</button>
+            </div>
+          </div>
+
+          <button id="btnMainExport" type="button" class="w-full py-3 rounded-xl bg-[#1E344B] hover:bg-[#2A4663] text-[#FDF8EE] font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.98]">
+            <span>📤</span><span>匯出 / 儲存圖片 (Export Image)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: 4-TAB WORKSPACE -->
+    <section class="lg:col-span-7 pb-14 lg:pb-6">
+      <div class="sticky top-[54px] lg:static z-20 bg-[#F4EFE6]/95 backdrop-blur-sm py-1.5 mb-3">
+        <div class="grid grid-cols-4 gap-1 bg-white p-1.5 rounded-2xl border border-[#1E344B]/12 shadow-sm">
+          <button type="button" data-tab="templates" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-[#1E344B] text-[#FDF8EE] transition">
+            <span>📋</span><span>範本版面</span>
+          </button>
+          <button type="button" data-tab="content" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-[#1E344B] hover:bg-[#F4EFE6] transition">
+            <span>✏️</span><span>文字相片</span>
+          </button>
+          <button type="button" data-tab="stickers" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-[#1E344B] hover:bg-[#F4EFE6] transition">
+            <span>✨</span><span>貼紙庫</span>
+          </button>
+          <button type="button" data-tab="themes" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-[#1E344B] hover:bg-[#F4EFE6] transition">
+            <span>🎨</span><span>配色風格</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: TEMPLATES & LAYOUTS -->
+      <div id="tab-templates" class="tab-panel space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-black text-[#1E344B]">📑 團隊範本庫 (<span id="templateCount">8</span>)</h3>
+              <p class="text-[11px] text-slate-500">一鍵套用排版、配色、示範文案同預設貼紙</p>
+            </div>
+          </div>
+          <div id="templateGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm">
+          <h3 class="text-sm font-black text-[#1E344B] mb-2.5">📐 8 大長青排版格式</h3>
+          <div id="layoutGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TEXT & PHOTOS -->
+      <div id="tab-content" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-[#1E344B]">📷 上傳真實相片</h3>
+            <div class="flex gap-1.5">
+              <button id="btnRemovePhoto0" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">移除相片 1</button>
+              <button id="btnRemovePhoto1" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">移除相片 2</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label for="photoInput0" class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-[#1E344B]/25 bg-[#FDF8EE]/70 hover:bg-[#FFF6E5] cursor-pointer text-center transition">
+              <span class="text-2xl mb-1">🖼️</span>
+              <span class="text-xs font-extrabold text-[#1E344B]">上傳主相片 (Photo 1)</span>
+              <span class="text-[10px] text-slate-500 mt-0.5">點擊從手機相簿或電腦揀選</span>
+              <input id="photoInput0" type="file" accept="image/*" class="hidden" />
+            </label>
+            <label id="photoLabel1" for="photoInput1" class="hidden flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-[#1E344B]/25 bg-[#FDF8EE]/70 hover:bg-[#FFF6E5] cursor-pointer text-center transition">
+              <span class="text-2xl mb-1">🌆</span>
+              <span class="text-xs font-extrabold text-[#1E344B]">上傳對比相片 (Photo 2)</span>
+              <span class="text-[10px] text-slate-500 mt-0.5">雙圖對比模式專用</span>
+              <input id="photoInput1" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-[#1E344B]">✏️ 編輯文字內容</h3>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-600">
+              <span>標題字大</span>
+              <input id="rngTitleScale" type="range" min="70" max="125" value="100" class="w-20 accent-[#1E344B]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">頂部小標籤 (Tag)</label>
+              <input id="inpTag" type="text" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-sm font-semibold focus:outline-none focus:border-[#1E344B]" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">日期 / 價錢 / 編號 (Badge)</label>
+              <input id="inpDate" type="text" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-sm font-semibold focus:outline-none focus:border-[#1E344B]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">主標題 (Title)</label>
+            <input id="inpTitle" type="text" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-sm font-bold focus:outline-none focus:border-[#1E344B]" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">副標題 / 粵拼 (Subtitle)</label>
+            <input id="inpSubtitle" type="text" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-sm font-semibold focus:outline-none focus:border-[#1E344B]" />
+          </div>
+
+          <div class="p-3 rounded-xl bg-[#FDF8EE] border border-[#1E344B]/10 space-y-2">
+            <p class="text-xs font-black text-[#1E344B]">💡 3 大重點欄位</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">📍 地點 / 重點 1</label>
+                <input id="inpLocation" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[#1E344B]/20 text-xs font-medium bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">🚇 交通 / 重點 2</label>
+                <input id="inpTransport" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[#1E344B]/20 text-xs font-medium bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">✨ 貼士 / 重點 3</label>
+                <input id="inpExtra" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-[#1E344B]/20 text-xs font-medium bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">📝 詳細簡介 / 文化故事</label>
+            <textarea id="inpDetails" rows="3" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-sm font-medium focus:outline-none focus:border-[#1E344B]"></textarea>
+          </div>
+
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 border border-dashed border-[#1E344B]/30 text-xs font-bold text-[#1E344B]">
+            <span>🔒</span>
+            <span>頁尾永久鎖定：IG @gaifong.guide • HKYAS 十全十美 • HK Young Ambassador</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: UNLIMITED CATEGORIZED STICKER LIBRARY -->
+      <div id="tab-stickers" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-black text-[#1E344B]">✨ 無上限分類貼紙庫（點擊即加入畫布最頂層）</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">可無限次點擊新增，加入後直接喺畫布拖曳位置，或用畫布下方工具列調整大細、旋轉同白邊！</p>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="stickerCatBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button type="button" data-scat="all" class="scat-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#1E344B] text-white shrink-0">全部</button>
+            <button type="button" data-scat="food" class="scat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4EFE6] text-[#1E344B] shrink-0">🍜 地道美食</button>
+            <button type="button" data-scat="transport" class="scat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4EFE6] text-[#1E344B] shrink-0">🚋 香港交通</button>
+            <button type="button" data-scat="festive" class="scat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4EFE6] text-[#1E344B] shrink-0">🧧 節慶盛事</button>
+            <button type="button" data-scat="deco" class="scat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4EFE6] text-[#1E344B] shrink-0">✨ 裝飾標籤</button>
+            <button type="button" data-scat="custom" class="scat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4EFE6] text-[#1E344B] shrink-0">🎨 雲端/自訂</button>
+          </div>
+
+          <!-- Sticker Grid -->
+          <div id="stickerLibraryGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: COLOR THEMES -->
+      <div id="tab-themes" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-[#1E344B]/12 shadow-sm">
+          <h3 class="text-sm font-black text-[#1E344B] mb-2.5">🎨 8 款復古／港風配色主題</h3>
+          <div id="themeGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== EXPORT MODAL (MOBILE BULLETPROOF) ==================== -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[94vh] overflow-y-auto p-4 sm:p-5 border-2 border-[#1E344B] shadow-2xl">
+      <div class="flex items-center justify-between mb-2.5">
+        <h3 class="text-base font-black text-[#1E344B]">✨ 圖片已準備好！(Ready to Save)</h3>
+        <button id="btnCloseExport" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-[#1E344B]">✕</button>
+      </div>
+
+      <div class="bg-[#FFF4D6] border-2 border-[#F4B844] rounded-xl p-2.5 mb-3 text-center">
+        <p class="text-xs sm:text-sm font-black text-[#1E344B]">📱 手機用戶請直接【長按上方圖片】→ 儲存到相片</p>
+        <p class="text-[11px] text-amber-900 mt-0.5">Long-press the image below → Save to Photos</p>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border-2 border-[#1E344B]/15 bg-[#FDF8EE] mb-3">
+        <img id="exportedImg" alt="gaifong.guide poster" class="w-full h-auto block" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div class="grid grid-cols-2 gap-1 bg-[#F4EFE6] p-1 rounded-xl">
+          <button type="button" data-fmt="png" class="fmt-btn py-1.5 rounded-lg text-xs font-extrabold bg-[#1E344B] text-white">PNG 高清</button>
+          <button type="button" data-fmt="jpg" class="fmt-btn py-1.5 rounded-lg text-xs font-extrabold text-[#1E344B]">JPG 輕量</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1 bg-[#F4EFE6] p-1 rounded-xl">
+          <button type="button" data-res="1080" class="res-btn py-1.5 rounded-lg text-xs font-extrabold bg-[#1E344B] text-white">1080px</button>
+          <button type="button" data-res="2160" class="res-btn py-1.5 rounded-lg text-xs font-extrabold text-[#1E344B]">2160px (2x)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button id="btnNativeShare" type="button" class="py-3 px-4 rounded-xl bg-[#E55347] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">📲 系統分享 / 存相簿</button>
+        <button id="btnDirectDownload" type="button" class="py-3 px-4 rounded-xl bg-[#4C9199] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">⬇️ 直接下載檔案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN LOGIN MODAL ==================== -->
+  <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-5 border-2 border-[#1E344B] shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-[#1E344B]">🔐 登入管理員控制台</h3>
+        <button type="button" class="close-modal w-7 h-7 rounded-full bg-slate-100 font-bold text-xs" data-target="adminPinModal">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">解鎖後可上傳新貼紙、管理範本，並一鍵推送至 GitHub Pages 同步給全隊！</p>
+      <input id="inpAdminPin" type="password" inputmode="numeric" placeholder="請輸入密碼..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#1E344B]/20 text-center text-lg font-black tracking-widest focus:outline-none focus:border-[#1E344B]" />
+      <p class="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg text-center font-semibold">💡 預設密碼: 1010，登入後可更改</p>
+      <button id="btnSubmitPin" type="button" class="w-full py-2.5 rounded-xl bg-[#1E344B] text-white font-extrabold text-sm active:scale-95">解鎖</button>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN CONSOLE MODAL (3 TABS) ==================== -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col border-2 border-[#1E344B] shadow-2xl overflow-hidden">
+      <div class="bg-[#1E344B] text-[#FDF8EE] px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-[#F4B844] text-[#1E344B] text-[11px] font-black">👑 管理員模式</span>
+          <h3 class="text-sm font-black">GitHub 雲端貼紙與範本管理</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnAdminLogout" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">登出</button>
+          <button type="button" class="close-modal w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 font-bold text-xs" data-target="adminModal">✕</button>
+        </div>
+      </div>
+
+      <!-- 3 Admin Tabs -->
+      <div class="grid grid-cols-3 gap-1 bg-[#F4EFE6] p-1.5 border-b border-[#1E344B]/10 shrink-0">
+        <button type="button" data-atab="stickers" class="atab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-[#1E344B] text-white">🎨 貼紙包管理</button>
+        <button type="button" data-atab="templates" class="atab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold text-[#1E344B]">📑 範本與公告</button>
+        <button type="button" data-atab="github" class="atab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold text-[#1E344B]">🚀 GitHub 雲端同步</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- ADMIN TAB 1: STICKER PACK MANAGER -->
+        <div id="atab-stickers" class="atab-panel space-y-3">
+          <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-300 p-2.5 rounded-xl">
+            <span class="text-[11px] font-bold text-amber-950">💡 想叫 Gemini / Antigravity 批量畫新貼紙？</span>
+            <button id="btnCopyStickerPrompt" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#1E344B] text-white text-[11px] font-extrabold shrink-0 active:scale-95">📋 複製生成指令</button>
+          </div>
+
+          <!-- Upload PNG/WebP -->
+          <div class="p-3 rounded-2xl bg-[#FDF8EE] border border-[#1E344B]/15 space-y-2.5">
+            <h4 class="text-xs font-black text-[#1E344B]">🖼️ 方式 A：從手機 / 電腦上傳 PNG 或 WebP 貼紙</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="inpCustomStickerName" type="text" placeholder="貼紙名稱 (例：紅Van小巴)" class="px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold bg-white" />
+              <select id="selCustomStickerCat" class="px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold bg-white">
+                <option value="custom">🎨 雲端/自訂</option>
+                <option value="food">🍜 地道美食</option>
+                <option value="transport">🚋 香港交通</option>
+                <option value="festive">🧧 節慶盛事</option>
+                <option value="deco">✨ 裝飾標籤</option>
+              </select>
+            </div>
+            <label for="inpUploadStickerImg" class="block p-3.5 rounded-xl border-2 border-dashed border-[#1E344B]/25 bg-white text-center cursor-pointer hover:bg-slate-50">
+              <span class="text-xs font-extrabold text-[#1E344B]">📁 揀選 PNG/WebP 圖片 (自動壓縮至 400px 並保留透明底)</span>
+              <input id="inpUploadStickerImg" type="file" accept="image/png,image/webp,image/jpeg" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Paste SVG or Batch JSON -->
+          <div class="p-3 rounded-2xl bg-slate-50 border border-[#1E344B]/15 space-y-2">
+            <h4 class="text-xs font-black text-[#1E344B]">🧩 方式 B：貼上單個 SVG 或批量 JSON 貼紙陣列</h4>
+            <textarea id="txtBatchSticker" rows="4" placeholder='貼上 <svg>...</svg> 或 [{"name":"奶茶","category":"food","svg":"<svg..."}]' class="w-full p-2.5 rounded-xl border border-[#1E344B]/20 text-xs font-mono bg-white"></textarea>
+            <button id="btnImportBatchSticker" type="button" class="w-full py-2 rounded-xl bg-[#1E344B] text-white text-xs font-extrabold active:scale-95">➕ 匯入至貼紙庫</button>
+          </div>
+
+          <!-- Custom Stickers List -->
+          <div class="pt-2 border-t border-[#1E344B]/10">
+            <h4 class="text-xs font-black text-[#1E344B] mb-2">已新增嘅雲端 / 自訂貼紙 (<span id="adminCustomStickerCount">0</span>)</h4>
+            <div id="adminCustomStickerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN TAB 2: TEMPLATES & ANNOUNCEMENT -->
+        <div id="atab-templates" class="atab-panel hidden space-y-3">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-black text-[#1E344B]">📢 隊友頂部公告欄</label>
+            <div class="flex gap-2">
+              <input id="inpAdminBanner" type="text" class="flex-1 px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold" />
+              <button id="btnSaveBanner" type="button" class="px-3 py-2 rounded-xl bg-[#1E344B] text-white text-xs font-extrabold shrink-0">更新</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#FDF8EE] border border-[#1E344B]/12 space-y-2.5">
+            <h4 class="text-xs font-black text-[#1E344B]">➕ 將目前畫布（含所有已擺放貼紙位置大細）存為新範本</h4>
+            <div class="grid grid-cols-4 gap-2">
+              <input id="inpNewTplEmoji" type="text" value="✨" class="px-2 py-2 rounded-xl border border-[#1E344B]/20 text-center text-base bg-white" />
+              <input id="inpNewTplName" type="text" placeholder="範本名稱 (例：2月花車攻略)" class="col-span-3 px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold bg-white" />
+            </div>
+            <button id="btnAdminSaveNewTpl" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold active:scale-95">💾 儲存為新範本</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnAdminDeleteCurTpl" type="button" class="py-2.5 px-3 rounded-xl bg-[#E55347] text-white text-xs font-extrabold active:scale-95">🗑️ 刪除目前範本</button>
+            <button id="btnAdminResetTpls" type="button" class="py-2.5 px-3 rounded-xl bg-[#1E344B] text-white text-xs font-extrabold active:scale-95">🔄 還原預設 8 範本</button>
+          </div>
+
+          <div class="pt-2 border-t border-[#1E344B]/10 space-y-1.5">
+            <label class="block text-xs font-black text-[#1E344B]">🔑 更改管理員密碼 (PIN)</label>
+            <div class="flex gap-2">
+              <input id="inpNewPin" type="text" inputmode="numeric" placeholder="最少 4 位數字" class="flex-1 px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold" />
+              <button id="btnSavePin" type="button" class="px-3 py-2 rounded-xl bg-[#1E344B] text-white text-xs font-extrabold shrink-0">更改</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN TAB 3: GITHUB CLOUD SYNC (PC & MOBILE) -->
+        <div id="atab-github" class="atab-panel hidden space-y-3">
+          <div class="p-3 rounded-2xl bg-[#EEF6FB] border border-[#4C9199]/40 text-xs text-[#1E344B] space-y-1">
+            <p class="font-black">🚀 手機 / 電腦雙向雲端同步架構</p>
+            <p>以下 GitHub 設定只會安全儲存在<strong>你部機瀏覽器 (localStorage)</strong>，隊友打開網頁時會自動讀取 <code>data/packs.json</code>，完全唔需要登入或 Token！</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">GitHub Username / Owner</label>
+              <input id="ghOwner" type="text" placeholder="e.g. your-github-name" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Repository Name</label>
+              <input id="ghRepo" type="text" placeholder="e.g. gaifong-studio" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Branch (分支)</label>
+              <input id="ghBranch" type="text" value="main" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">JSON 檔案路徑</label>
+              <input id="ghPath" type="text" value="data/packs.json" class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fine-Grained Personal Access Token (Contents: Read &amp; Write)</label>
+            <input id="ghToken" type="password" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl border border-[#1E344B]/20 text-xs font-mono" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button id="btnGhPush" type="button" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+              <span>☁️</span><span>立即推送更新到 GitHub</span>
+            </button>
+            <button id="btnDownloadPacksJson" type="button" class="py-3 px-4 rounded-xl bg-[#1E344B] hover:bg-[#2A4663] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95">
+              <span>⬇️</span><span>下載 packs.json (Antigravity 用)</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btnReloadCloud" type="button" class="px-3 py-2 rounded-xl bg-[#F4EFE6] text-[#1E344B] text-xs font-extrabold active:scale-95">🔄 立即重新拉取雲端資料</button>
+            <span id="ghStatusMsg" class="text-[11px] font-bold text-slate-600 text-right"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-24 opacity-0 bg-[#1E344B] text-[#FDF8EE] px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl z-50 transition-all duration-300 pointer-events-none whitespace-nowrap">
+    已更新
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('posterCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // =========================================================================
+    // 1. 8 COLOR THEMES
+    // =========================================================================
+    const PALETTES = {
+      warm_cream:  { name: '暖米海軍藍', bg: '#FDF8EE', surface: '#FFFFFF', primary: '#F4B844', secondary: '#E55347', accent: '#4C9199', ink: '#1E344B', muted: '#52687E', grid: '#EAE2D0', isDark: false },
+      cny_gold:    { name: '新春金紅',   bg: '#FFF4E8', surface: '#FFFFFF', primary: '#D62828', secondary: '#F2B52A', accent: '#2A7858', ink: '#5C1212', muted: '#8A3E3E', grid: '#F2DCC6', isDark: false },
+      tram_green:  { name: '叮叮墨綠',   bg: '#F2F6EE', surface: '#FFFFFF', primary: '#266347', secondary: '#E8A838', accent: '#C84B31', ink: '#173626', muted: '#4B6B5B', grid: '#DCE6D5', isDark: false },
+      ferry_teal:  { name: '天星海藍',   bg: '#EEF6FB', surface: '#FFFFFF', primary: '#2579AD', secondary: '#F29F3D', accent: '#35A89D', ink: '#13314A', muted: '#496A85', grid: '#D7E8F4', isDark: false },
+      neon_night:  { name: '午夜霓虹',   bg: '#161A2B', surface: '#222842', primary: '#FF4F79', secondary: '#2CEAA3', accent: '#FFD166', ink: '#F8F5EE', muted: '#B8C4E0', grid: '#2E3659', isDark: true },
+      matcha_retro:{ name: '復古抹茶',   bg: '#F3F8F1', surface: '#FFFFFF', primary: '#4D8759', secondary: '#DF8C43', accent: '#62A3BF', ink: '#1E3A27', muted: '#4E6E58', grid: '#DCEBD8', isDark: false },
+      sunset_org:  { name: '日落暖橙',   bg: '#FCF4E7', surface: '#FFFFFF', primary: '#D97228', secondary: '#C43A2B', accent: '#E8B338', ink: '#472816', muted: '#7B553E', grid: '#EDE0C8', isDark: false },
+      minimal_slt: { name: '簡約石板',   bg: '#F4F6F8', surface: '#FFFFFF', primary: '#334155', secondary: '#0EA5E9', accent: '#F59E0B', ink: '#0F172A', muted: '#64748B', grid: '#E2E8F0', isDark: false }
+    };
+
+    // =========================================================================
+    // 2. 8 DISTINCT LAYOUTS
+    // =========================================================================
+    const LAYOUTS = [
+      { id: 'event',     name: '經典活動外框', emoji: '📅' },
+      { id: 'food',      name: '地道美食卡片', emoji: '🧋' },
+      { id: 'ticket',    name: '復古交通車飛', emoji: '🚃' },
+      { id: 'cantonese', name: '廣東話教室',   emoji: '🗣️' },
+      { id: 'magazine',  name: '滿版雜誌封面', emoji: '⛰️' },
+      { id: 'compare',   name: '雙圖前後對比', emoji: '🏮' },
+      { id: 'list',      name: '盛事攻略清單', emoji: '🧧' },
+      { id: 'postcard',  name: '社區秘境明信片', emoji: '⛵' }
+    ];
+
+    // =========================================================================
+    // 3. BUILT-IN CATEGORIZED HAND-DRAWN SVG STICKER LIBRARY (25 STICKERS!)
+    // =========================================================================
+    const S_WRAP = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">${inner}</svg>`;
+
+    const BUILTIN_STICKERS = [
+      // --- FOOD (🍜 地道美食) ---
+      { id: 'f_milktea', name: '港式奶茶', category: 'food', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M55 14 L67 14 L63 42 L53 42 Z" fill="#E55347"/><path d="M34 44 L86 44 L77 104 L43 104 Z" fill="#E2A466"/><path d="M34 44 A26 24 0 0 1 86 44 Z" fill="#FFFFFF"/><circle cx="51" cy="91" r="4" fill="#2A1815"/><circle cx="61" cy="95" r="4" fill="#2A1815"/><circle cx="70" cy="90" r="4" fill="#2A1815"/></g>`) },
+      { id: 'f_bolobao', name: '菠蘿油', category: 'food', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M22 72 A38 20 0 0 0 98 72 Z" fill="#F2D2A9"/><rect x="28" y="58" width="64" height="15" rx="4" fill="#FFE066"/><path d="M20 62 A40 34 0 0 1 100 62 Z" fill="#E09F3E"/><path d="M38 36 L58 58 M60 30 L80 54 M82 36 L62 58 M60 30 L40 54" stroke="#9E5A14" stroke-width="3.5"/></g>`) },
+      { id: 'f_eggtart', name: '蛋撻', category: 'food', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M22 54 L98 54 L86 94 L34 94 Z" fill="#D99B52"/><ellipse cx="60" cy="54" rx="40" ry="18" fill="#EBB668"/><ellipse cx="60" cy="54" rx="28" ry="12" fill="#FCD34D"/></g>`) },
+      { id: 'f_dimsum', name: '點心籠', category: 'food', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="20" y="56" width="80" height="40" rx="8" fill="#D9A05B"/><line x1="20" y1="74" x2="100" y2="74"/><circle cx="42" cy="50" r="16" fill="#FFFFFF"/><circle cx="76" cy="50" r="16" fill="#FFFFFF"/><circle cx="59" cy="40" r="16" fill="#FFFFFF"/><circle cx="59" cy="36" r="4" fill="#F59E0B" stroke="none"/></g>`) },
+      { id: 'f_fishball', name: '咖喱魚蛋', category: 'food', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><line x1="22" y1="98" x2="98" y2="22" stroke="#D9A05B" stroke-width="6"/><circle cx="42" cy="78" r="14" fill="#F59E0B"/><circle cx="60" cy="60" r="14" fill="#F59E0B"/><circle cx="78" cy="42" r="14" fill="#F59E0B"/></g>`) },
+      { id: 'f_claypot', name: '煲仔飯', category: 'food', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M22 54 H98 L90 96 Q60 106 30 96 Z" fill="#A0522D"/><rect x="14" y="48" width="92" height="10" rx="5" fill="#C46D3B"/><ellipse cx="60" cy="46" rx="34" ry="10" fill="#FFFFFF"/><circle cx="48" cy="44" r="6" fill="#4D8759" stroke="none"/><circle cx="68" cy="44" r="6" fill="#E55347" stroke="none"/><path d="M44 26 Q48 16 44 10 M60 24 Q64 14 60 8 M76 26 Q80 16 76 10" fill="none" stroke="#94A3B8" stroke-width="4"/></g>`) },
+
+      // --- TRANSPORT (🚋 香港交通) ---
+      { id: 't_tram', name: '叮叮電車', category: 'transport', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M46 24 L60 12 L74 24 M42 12 L78 12" fill="none"/><rect x="18" y="24" width="84" height="68" rx="10" fill="#266347"/><rect x="20" y="54" width="80" height="10" fill="#F4B844"/><rect x="26" y="32" width="18" height="16" rx="3" fill="#FFFFFF"/><rect x="51" y="32" width="18" height="16" rx="3" fill="#FFFFFF"/><rect x="76" y="32" width="18" height="16" rx="3" fill="#FFFFFF"/><rect x="26" y="70" width="18" height="14" rx="3" fill="#FFFFFF"/><rect x="51" y="70" width="18" height="14" rx="3" fill="#FFFFFF"/><rect x="76" y="70" width="18" height="14" rx="3" fill="#FFFFFF"/><circle cx="38" cy="96" r="7" fill="#1E344B"/><circle cx="82" cy="96" r="7" fill="#1E344B"/></g>`) },
+      { id: 't_ferry', name: '天星小輪', category: 'transport', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="52" y="20" width="16" height="16" rx="3" fill="#F4B844"/><rect x="24" y="36" width="72" height="22" rx="6" fill="#FFFFFF"/><rect x="34" y="42" width="12" height="10" fill="#266347"/><rect x="54" y="42" width="12" height="10" fill="#266347"/><rect x="74" y="42" width="12" height="10" fill="#266347"/><path d="M12 58 L108 58 L96 80 L24 80 Z" fill="#266347"/><path d="M16 92 Q38 82 60 92 T104 92" fill="none" stroke="#4C9199" stroke-width="6"/></g>`) },
+      { id: 't_minibus', name: '紅Van小巴', category: 'transport', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="16" y="32" width="88" height="54" rx="12" fill="#FDF8EE"/><path d="M16 44 Q16 32 28 32 H92 Q104 32 104 44 V50 H16 Z" fill="#D62828"/><rect x="24" y="54" width="22" height="16" rx="3" fill="#93C5FD"/><rect x="52" y="54" width="22" height="16" rx="3" fill="#93C5FD"/><rect x="80" y="54" width="16" height="16" rx="3" fill="#93C5FD"/><circle cx="36" cy="88" r="9" fill="#1E344B"/><circle cx="84" cy="88" r="9" fill="#1E344B"/></g>`) },
+      { id: 't_taxi', name: '香港紅的', category: 'transport', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="46" y="24" width="28" height="12" rx="4" fill="#FFFFFF"/><path d="M28 54 L38 36 H82 L92 54 Z" fill="#E2E8F0"/><rect x="14" y="54" width="92" height="30" rx="8" fill="#D62828"/><circle cx="34" cy="86" r="9" fill="#1E344B"/><circle cx="86" cy="86" r="9" fill="#1E344B"/><circle cx="96" cy="66" r="4" fill="#F4B844" stroke="none"/></g>`) },
+      { id: 't_peak', name: '山頂纜車', category: 'transport', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round" transform="rotate(-18 60 60)"><rect x="18" y="36" width="84" height="42" rx="10" fill="#266347"/><rect x="26" y="44" width="18" height="16" rx="3" fill="#F4B844"/><rect x="51" y="44" width="18" height="16" rx="3" fill="#F4B844"/><rect x="76" y="44" width="18" height="16" rx="3" fill="#F4B844"/><line x1="10" y1="86" x2="110" y2="86" stroke="#1E344B" stroke-width="6"/></g>`) },
+      { id: 't_mtr', name: '港鐵標誌', category: 'transport', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><circle cx="60" cy="60" r="42" fill="#C8102E"/><path d="M36 42 Q60 56 84 42 M36 78 Q60 64 84 78 M60 32 V88" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/></g>`) },
+
+      // --- FESTIVE (🧧 節慶盛事) ---
+      { id: 'e_lantern', name: '紅燈籠', category: 'festive', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><line x1="60" y1="10" x2="60" y2="26"/><ellipse cx="60" cy="58" rx="36" ry="28" fill="#E55347"/><ellipse cx="60" cy="58" rx="16" ry="27" fill="none"/><rect x="44" y="24" width="32" height="9" rx="3" fill="#F4B844"/><rect x="46" y="83" width="28" height="9" rx="3" fill="#F4B844"/><path d="M60 92 L60 110 M52 94 L48 108 M68 94 L72 108" stroke="#E55347"/></g>`) },
+      { id: 'e_lion', name: '醒獅頭', category: 'festive', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><circle cx="60" cy="62" r="36" fill="#D62828"/><path d="M26 52 Q60 22 94 52" fill="#F4B844"/><circle cx="44" cy="54" r="11" fill="#FFFFFF"/><circle cx="76" cy="54" r="11" fill="#FFFFFF"/><circle cx="46" cy="54" r="5" fill="#1E344B"/><circle cx="74" cy="54" r="5" fill="#1E344B"/><ellipse cx="60" cy="70" rx="14" ry="9" fill="#2CEAA3"/><path d="M48 22 L60 10 L72 22 Z" fill="#F4B844"/></g>`) },
+      { id: 'e_blossom', name: '新春桃花', category: 'festive', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M18 96 Q54 74 96 28" fill="none" stroke="#78350F" stroke-width="7"/><circle cx="42" cy="72" r="14" fill="#F9A8D4"/><circle cx="42" cy="72" r="4" fill="#F4B844" stroke="none"/><circle cx="68" cy="54" r="16" fill="#F472B6"/><circle cx="68" cy="54" r="5" fill="#F4B844" stroke="none"/><circle cx="84" cy="34" r="12" fill="#F9A8D4"/><circle cx="84" cy="34" r="4" fill="#F4B844" stroke="none"/></g>`) },
+      { id: 'e_faichun', name: '福字揮春', category: 'festive', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="26" y="26" width="68" height="68" rx="6" fill="#D62828" transform="rotate(45 60 60)"/><text x="60" y="73" text-anchor="middle" font-size="40" font-weight="900" fill="#F4B844" stroke="none">福</text></g>`) },
+      { id: 'e_ferris', name: '摩天輪', category: 'festive', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><circle cx="60" cy="52" r="34" fill="none"/><line x1="60" y1="18" x2="60" y2="86"/><line x1="26" y1="52" x2="94" y2="52"/><path d="M36 102 L60 52 L84 102" fill="none"/><circle cx="60" cy="18" r="8" fill="#E55347"/><circle cx="94" cy="52" r="8" fill="#F4B844"/><circle cx="60" cy="86" r="8" fill="#4C9199"/><circle cx="26" cy="52" r="8" fill="#F4B844"/></g>`) },
+      { id: 'e_sail', name: '維港帆船', category: 'festive', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M58 16 L58 74 L94 74 Z" fill="#E55347"/><path d="M52 28 L52 74 L24 74 Z" fill="#2579AD"/><path d="M18 78 L102 78 L88 98 L32 98 Z" fill="#FFFFFF"/></g>`) },
+
+      // --- DECO (✨ 裝飾標籤) ---
+      { id: 'd_sparkle', name: '閃亮星星', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M60 12 L72 44 L106 56 L72 68 L60 104 L48 68 L14 56 L48 44 Z" fill="#F4B844"/></g>`) },
+      { id: 'd_bunting', name: '派對彩旗', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M12 36 Q60 58 108 36" fill="none"/><path d="M20 40 L38 46 L26 70 Z" fill="#E55347"/><path d="M48 48 L72 48 L60 76 Z" fill="#F4B844"/><path d="M82 46 L100 40 L94 70 Z" fill="#4C9199"/></g>`) },
+      { id: 'd_free', name: 'FREE 標籤', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="12" y="34" width="96" height="52" rx="26" fill="#2CEAA3" transform="rotate(-8 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="26" font-weight="900" fill="#1E344B" stroke="none" transform="rotate(-8 60 60)">FREE!</text></g>`) },
+      { id: 'd_mustgo', name: 'MUST GO!', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="10" y="34" width="100" height="52" rx="14" fill="#E55347" transform="rotate(6 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="18" font-weight="900" fill="#FFFFFF" stroke="none" transform="rotate(6 60 60)">MUST GO!</text></g>`) },
+      { id: 'd_camera', name: '復古相機', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><rect x="16" y="34" width="88" height="62" rx="12" fill="#4C9199"/><rect x="38" y="22" width="32" height="12" rx="4" fill="#F4B844"/><circle cx="60" cy="65" r="20" fill="#FFFFFF"/><circle cx="60" cy="65" r="11" fill="#1E344B"/><circle cx="88" cy="48" r="5" fill="#E55347"/></g>`) },
+      { id: 'd_pin', name: '打卡地標', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M60 104 C60 104 24 68 24 46 A36 36 0 1 1 96 46 C96 68 60 104 60 104 Z" fill="#E55347"/><circle cx="60" cy="46" r="14" fill="#FFFFFF"/></g>`) },
+      { id: 'd_bubble', name: '唔該有落!', category: 'deco', svg: S_WRAP(`<g stroke="#1E344B" stroke-width="5" stroke-linejoin="round"><path d="M12 24 H108 V78 H54 L32 98 V78 H12 Z" fill="#F4B844"/><text x="60" y="59" text-anchor="middle" font-size="19" font-weight="900" fill="#1E344B" stroke="none">唔該有落!</text></g>`) }
+    ];
+
+    // =========================================================================
+    // 4. 8 BUILT-IN STARTER TEMPLATES (WITH PRE-PLACED STICKERS)
+    // =========================================================================
+    const STARTER_TEMPLATES = [
+      { id: 'tpl-aia', emoji: '🎡', name: 'AIA 友邦嘉年華', layout: 'event', palette: 'warm_cream', ratio: '1:1', tag: 'WINTER MEGA EVENT • HONG KONG', title: 'AIA CARNIVAL 2027', subtitle: 'Thrill Rides, Circus POP & Live Music • 友邦嘉年華', date: 'NOW – FEB 21', location: 'Central Harbourfront Event Space (中環海濱)', transport: 'MTR Central / HK Station, or 1-min from Star Ferry', extra: 'Off-peak from HK$95! Closed Jan 15–16', details: 'Classic rides, giant plushie skill games, 60-min Circus POP & Dim Sum Raves at Blue Girl Dai Pai Dong!', stickers: [{ stickerId: 'e_ferris', x: 100, y: 100, scale: 95, rot: -10, flipX: false, dieCut: true }, { stickerId: 'd_bunting', x: 970, y: 105, scale: 95, rot: 8, flipX: false, dieCut: true }] },
+      { id: 'tpl-cny', emoji: '🧧', name: '新春年宵／花車巡遊', layout: 'list', palette: 'cny_gold', ratio: '1:1', tag: 'LUNAR NEW YEAR SPECIAL • 2027', title: 'HK LUNAR NEW YEAR GUIDE', subtitle: 'Flower Markets & Night Parade • 年宵及花車巡遊', date: 'JAN 31 – FEB 6', location: 'Victoria Park Fair: 400 stalls of peach blossoms & street food', transport: 'CNY Night Parade: Feb 6 evening in TST — free roadside viewing!', extra: 'Bring cash & Octopus! Many stalls don’t take foreign cards.', details: 'Soak in the most festive week of the year in Hong Kong—wear red, walk for good luck (行大運), and celebrate like a local!', stickers: [{ stickerId: 'e_lion', x: 960, y: 110, scale: 95, rot: 10, flipX: false, dieCut: true }, { stickerId: 'e_blossom', x: 100, y: 940, scale: 95, rot: -8, flipX: false, dieCut: true }] },
+      { id: 'tpl-tram', emoji: '🚃', name: '香港電車「叮叮」', layout: 'ticket', palette: 'tram_green', ratio: '1:1', tag: 'ICONIC HK RIDE • SINCE 1904', title: 'HONG KONG TRAM • 叮叮', subtitle: 'The Most Romantic Slow Ride on HK Island', date: 'HK$3.30', location: 'HK Island East-West (Wan Chai → North Point)', transport: 'Board at rear, pay at front when getting off', extra: 'Grab the Upper Deck Front Seat for best views!', details: 'Ride through Chun Yeung Street wet market for an unforgettable local view!', stickers: [{ stickerId: 't_tram', x: 960, y: 945, scale: 95, rot: 6, flipX: false, dieCut: true }, { stickerId: 'd_mustgo', x: 110, y: 95, scale: 85, rot: -12, flipX: false, dieCut: true }] },
+      { id: 'tpl-food', emoji: '🧋', name: '茶記：奶茶＆菠蘿油', layout: 'food', palette: 'sunset_org', ratio: '1:1', tag: 'MUST-TRY HK COMFORT FOOD', title: 'MILK TEA & PINEAPPLE BUN', subtitle: 'Cha Chaan Teng Classics • 絲襪奶茶＆菠蘿油', date: 'HK$38 • ★★★★★', location: 'Kam Wah Cafe (Prince Edward) / Lan Fong Yuen', transport: 'MTR Prince Edward Exit B2 (3 mins walk)', extra: 'Say "Dung Naai Caa, Siu Tim" for less sweet!', details: 'Warm crunchy sugar crust melting cold salted butter—paired with silky Hong Kong black tea.', stickers: [{ stickerId: 'f_milktea', x: 110, y: 115, scale: 95, rot: -10, flipX: false, dieCut: true }, { stickerId: 'f_bolobao', x: 965, y: 940, scale: 95, rot: 8, flipX: false, dieCut: true }] },
+      { id: 'tpl-canto', emoji: '🗣️', name: '廣東話教室：唔該有落', layout: 'cantonese', palette: 'cny_gold', ratio: '1:1', tag: 'CANTONESE 101 • 廣東話教室', title: '唔該有落！', subtitle: 'M4 Goi1 Yau5 Lok6', date: 'NEXT STOP, PLEASE!', location: 'Riding a HK Minibus (小巴) — no stop button on red vans!', transport: 'Shout it loudly 100m before your stop so the driver hears.', extra: '唔該 (M4 Goi1) = Excuse me / Thank you', details: 'Mastering this single phrase unlocks Hong Kong’s fastest local transport—from Sai Kung to Stanley!', stickers: [{ stickerId: 't_minibus', x: 960, y: 110, scale: 95, rot: 8, flipX: false, dieCut: true }, { stickerId: 'd_bubble', x: 115, y: 110, scale: 90, rot: -8, flipX: false, dieCut: true }] },
+      { id: 'tpl-hike', emoji: '⛰️', name: '龍脊山海日落行山', layout: 'magazine', palette: 'matcha_retro', ratio: '4:5', tag: 'WINTER HIKING • BEGINNER FRIENDLY', title: 'DRAGON’S BACK TRAIL', subtitle: '30 Mins From City to Ocean Ridges • 龍脊', date: 'SHEK O • 2.5 HRS', location: 'MTR Shau Kei Wan Exit A3 → Bus 9 to To Tei Wan', transport: '★★☆☆☆ Easy-Moderate (8.5 km)', extra: 'Take Bus 9 down to Shek O Beach for dinner!', details: 'Cool, dry winter weather makes this ridge hike a must-do with sweeping views of Shek O & the South China Sea!', stickers: [{ stickerId: 'd_camera', x: 960, y: 120, scale: 90, rot: 10, flipX: false, dieCut: true }] },
+      { id: 'tpl-compare', emoji: '🏮', name: '油麻地日與夜對比', layout: 'compare', palette: 'neon_night', ratio: '1:1', tag: 'KOWLOON HERITAGE WALK', title: 'YAU MA TEI & TEMPLE ST.', subtitle: 'Old Hong Kong Charm: Day vs. Night • 日與夜', date: 'MTR YAU MA TEI C', location: 'Day: Historic Tin Hau Temple & Fruit Market', transport: 'Night: Glowing street stalls & sizzling claypot rice', extra: 'Bring cash for night market snacks!', details: 'Walk from quiet heritage temples in the afternoon straight into Hong Kong’s most atmospheric night market!', stickers: [{ stickerId: 'e_lantern', x: 965, y: 105, scale: 95, rot: 10, flipX: false, dieCut: true }, { stickerId: 'f_claypot', x: 105, y: 940, scale: 90, rot: -8, flipX: false, dieCut: true }] },
+      { id: 'tpl-post', emoji: '⛵', name: '啟德海濱明信片', layout: 'postcard', palette: 'ferry_teal', ratio: '1:1', tag: 'GREETINGS FROM KAI TAK', title: 'KAI TAK & HARBOURFRONT', subtitle: 'Sky Garden, Sunset Views & SailGP Spot • 啟德海濱', date: 'HK POST', location: 'MTR Kai Tak Exit C → Walk via AIRSIDE to Sky Garden', transport: 'Best at 5:00 PM for golden hour & harbour breeze', extra: 'Nearby: Kwun Tong Promenade & East Coast Park', details: 'Built on Hong Kong’s former airport runway—now a breezy waterfront park perfect for sunset picnics!', stickers: [{ stickerId: 'e_sail', x: 955, y: 935, scale: 95, rot: 6, flipX: false, dieCut: true }, { stickerId: 'd_free', x: 110, y: 95, scale: 85, rot: -10, flipX: false, dieCut: true }] }
+    ];
+
+    // =========================================================================
+    // 5. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTemplateId: null,
+      layout: 'event',
+      palette: 'warm_cream',
+      ratio: '1:1',
+      titleScale: 100,
+      touchMode: 'sticker', // 'sticker' | 'photo'
+      // Text fields
+      tag: '', title: '', subtitle: '', date: '',
+      location: '', transport: '', extra: '', details: '',
+      // Photos
+      activeSlot: 0,
+      photos: [
+        { img: null, zoom: 100, panX: 0, panY: 0 },
+        { img: null, zoom: 100, panX: 0, panY: 0 }
+      ],
+      // UNLIMITED STICKERS ON CANVAS
+      activeStickers: [], // [{ uid, stickerId, x, y, scale, rot, flipX, dieCut }]
+      selectedStickerUid: null,
+      stickerCatFilter: 'all',
+      // Library & Cloud Data
+      customStickers: [], // [{ id, name, category, svg?, dataUrl? }]
+      templates: [],
+      announcement: '📢 隊友請揀範本＋換真實相片，去「貼紙庫」可無限新增小卡通並自由縮放！',
+      adminPin: '1010',
+      isAdmin: false,
+      exportFmt: 'png',
+      exportRes: 1080
+    };
+
+    // Toast helper
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('translate-y-24', 'opacity-0');
+      el.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('translate-y-24', 'opacity-0');
+        el.classList.remove('translate-y-0', 'opacity-100');
+      }, 2800);
+    }
+
+    function copyTextSafe(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('複製失敗'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 6. HIGH-DPI STICKER IMAGE & DIE-CUT CACHE
+    // =========================================================================
+    function sanitizeSvgToDataUrl(rawSvg) {
+      let s = (rawSvg || '').trim();
+      if (!s.startsWith('<svg')) return null;
+      if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      if (!/width=/.test(s)) s = s.replace('<svg', '<svg width="240" height="240"');
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+    }
+
+    function getAllStickers() {
+      return [...BUILTIN_STICKERS, ...state.customStickers];
+    }
+
+    function getStickerSrc(st) {
+      if (!st) return null;
+      if (st.dataUrl) return st.dataUrl;
+      if (st.svg) return sanitizeSvgToDataUrl(st.svg);
+      return null;
+    }
+
+    const stickerCache = new Map();
+    function loadStickerEntry(st) {
+      const src = getStickerSrc(st);
+      if (!src) return null;
+      if (stickerCache.has(src)) return stickerCache.get(src);
+
+      const entry = { loaded: false, img: new Image(), dieCutCanvas: null };
+      entry.img.crossOrigin = 'anonymous';
+      entry.img.onload = () => {
+        entry.loaded = true;
+        // Pre-bake crisp white die-cut outline on offscreen 240x240 canvas
+        const sz = 240, pad = 26, drawSz = sz - pad * 2;
+        const off = document.createElement('canvas'); off.width = sz; off.height = sz;
+        const octx = off.getContext('2d');
+
+        // Aspect-fit inside drawSz
+        const ratio = Math.min(drawSz / entry.img.width, drawSz / entry.img.height);
+        const dw = entry.img.width * ratio, dh = entry.img.height * ratio;
+        const dx = (sz - dw) / 2, dy = (sz - dh) / 2;
+
+        const sil = document.createElement('canvas'); sil.width = sz; sil.height = sz;
+        const sctx = sil.getContext('2d');
+        sctx.drawImage(entry.img, dx, dy, dw, dh);
+        sctx.globalCompositeOperation = 'source-in';
+        sctx.fillStyle = '#FFFFFF';
+        sctx.fillRect(0, 0, sz, sz);
+
+        const r = 10;
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+          octx.drawImage(sil, Math.cos(a) * r, Math.sin(a) * r);
+        }
+        octx.drawImage(sil, 0, 0);
+        octx.drawImage(entry.img, dx, dy, dw, dh);
+        entry.dieCutCanvas = off;
+        renderPreview();
+      };
+      entry.img.src = src;
+      stickerCache.set(src, entry);
+      return entry;
+    }
+
+    // =========================================================================
+    // 7. GITHUB PAGES AUTO-LOAD & LOCAL STORAGE PERSISTENCE
+    // =========================================================================
+    const LS_PACK_KEY = 'gaifong_v3_packs';
+    const LS_GH_KEY = 'gaifong_v3_gh_cfg';
+    const LS_PIN_KEY = 'gaifong_v3_pin';
+
+    function saveLocalPacks() {
+      try {
+        localStorage.setItem(LS_PACK_KEY, JSON.stringify({
+          announcement: state.announcement,
+          customStickers: state.customStickers,
+          templates: state.templates
+        }));
+      } catch (e) {}
+    }
+
+    async function loadCloudPacks(silent = false) {
+      // 1. Load local fallback first
+      const savedPin = localStorage.getItem(LS_PIN_KEY);
+      if (savedPin) state.adminPin = savedPin;
+
+      try {
+        const localRaw = localStorage.getItem(LS_PACK_KEY);
+        if (localRaw) {
+          const d = JSON.parse(localRaw);
+          if (d.announcement) state.announcement = d.announcement;
+          if (Array.isArray(d.customStickers)) state.customStickers = d.customStickers;
+          if (Array.isArray(d.templates) && d.templates.length) state.templates = d.templates;
+        }
+      } catch (e) {}
+
+      if (!state.templates.length) {
+        state.templates = JSON.parse(JSON.stringify(STARTER_TEMPLATES));
+      }
+
+      // 2. Try fetching ./data/packs.json (GitHub Pages Cloud Pack!)
+      try {
+        const res = await fetch(`./data/packs.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const cloud = await res.json();
+          if (cloud.announcement) state.announcement = cloud.announcement;
+          if (Array.isArray(cloud.customStickers)) state.customStickers = cloud.customStickers;
+          if (Array.isArray(cloud.templates) && cloud.templates.length) state.templates = cloud.templates;
+          $('cloudDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+          $('cloudLabel').textContent = '☁️ 已同步雲端貼紙包';
+          saveLocalPacks();
+          if (!silent) showToast('☁️ 已同步最新雲端貼紙包與範本！');
+        } else {
+          throw new Error('No cloud file');
+        }
+      } catch (err) {
+        $('cloudDot').className = 'w-2 h-2 rounded-full bg-amber-400';
+        $('cloudLabel').textContent = '💾 本機模式';
+      }
+
+      $('announcementText').textContent = state.announcement;
+      $('inpAdminBanner').value = state.announcement;
+      renderAllUI();
+      if (!state.activeTemplateId && state.templates.length) {
+        applyTemplate(state.templates[0], false);
+      } else {
+        renderPreview();
+      }
+    }
+
+    // Load saved GitHub Admin settings (local browser only)
+    function loadGhConfig() {
+      try {
+        const raw = localStorage.getItem(LS_GH_KEY);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.owner) $('ghOwner').value = cfg.owner;
+        if (cfg.repo) $('ghRepo').value = cfg.repo;
+        if (cfg.branch) $('ghBranch').value = cfg.branch;
+        if (cfg.path) $('ghPath').value = cfg.path;
+        if (cfg.token) $('ghToken').value = cfg.token;
+      } catch (e) {}
+    }
+
+    function saveGhConfig() {
+      const cfg = {
+        owner: $('ghOwner').value.trim(),
+        repo: $('ghRepo').value.trim(),
+        branch: $('ghBranch').value.trim() || 'main',
+        path: $('ghPath').value.trim() || 'data/packs.json',
+        token: $('ghToken').value.trim()
+      };
+      localStorage.setItem(LS_GH_KEY, JSON.stringify(cfg));
+      return cfg;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    // =========================================================================
+    // 8. CANVAS RENDERING ENGINE (8 LAYOUTS + LOCKED FOOTER + TOP STICKERS)
+    // =========================================================================
+    function rrPath(c, x, y, w, h, r) {
+      const rad = Math.min(r || 0, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad);
+      c.arcTo(x, y + h, x, y, rad);
+      c.arcTo(x, y, x + w, y, rad);
+      c.closePath();
+    }
+
+    function box(c, x, y, w, h, r, fill, stroke, lw = 4, dashed = false) {
+      c.save();
+      rrPath(c, x, y, w, h, r);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke && lw > 0) {
+        c.strokeStyle = stroke; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+        if (dashed) c.setLineDash([10, 8]);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function wrapLines(c, text, maxW, maxLines = 3) {
+      if (!text) return [];
+      const tokens = String(text).match(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u4e00-\u9fff]+|\s+/g) || [];
+      const lines = [];
+      let cur = '';
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (c.measureText((cur + tok).trimEnd()).width > maxW && cur.trim().length > 0) {
+          lines.push(cur.trimEnd());
+          cur = tok.trimStart();
+          if (lines.length === maxLines - 1) {
+            let rest = (cur + tokens.slice(i + 1).join('')).trim();
+            if (c.measureText(rest).width > maxW) {
+              while (rest.length > 1 && c.measureText(rest + '…').width > maxW) rest = rest.slice(0, -1);
+              lines.push(rest.trimEnd() + '…');
+            } else {
+              lines.push(rest);
+            }
+            return lines;
+          }
+        } else {
+          cur += tok;
+        }
+      }
+      if (cur.trim()) lines.push(cur.trim());
+      return lines;
+    }
+
+    function fitFont(c, text, baseSize, maxW, family = 'Montserrat, "Noto Sans TC", sans-serif', weight = 900) {
+      let sz = Math.round(baseSize * (state.titleScale / 100));
+      c.font = `${weight} ${sz}px ${family}`;
+      while (c.measureText(text).width > maxW && sz > 18) {
+        sz -= 2;
+        c.font = `${weight} ${sz}px ${family}`;
+      }
+      return sz;
+    }
+
+    let activePhotoRects = [null, null];
+
+    function drawPhotoSlot(c, slotIdx, rect, p, radius = 14, borderW = 3.8, frameStyle = 'plain') {
+      activePhotoRects[slotIdx] = rect;
+      const pObj = state.photos[slotIdx];
+      c.save();
+      rrPath(c, rect.x, rect.y, rect.w, rect.h, radius);
+      c.clip();
+      if (pObj && pObj.img) {
+        c.fillStyle = p.surface;
+        c.fillRect(rect.x, rect.y, rect.w, rect.h);
+        const baseScale = Math.max(rect.w / pObj.img.width, rect.h / pObj.img.height);
+        const s = baseScale * (pObj.zoom / 100);
+        const dw = pObj.img.width * s, dh = pObj.img.height * s;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(pObj.img, rect.x + (rect.w - dw) / 2 + pObj.panX, rect.y + (rect.h - dh) / 2 + pObj.panY, dw, dh);
+      } else {
+        c.fillStyle = p.isDark ? '#1B2036' : '#FAF6EC';
+        c.fillRect(rect.x, rect.y, rect.w, rect.h);
+        c.strokeStyle = p.grid; c.lineWidth = 1.5;
+        c.beginPath();
+        for (let gx = rect.x + 36; gx < rect.x + rect.w; gx += 36) { c.moveTo(gx, rect.y); c.lineTo(gx, rect.y + rect.h); }
+        for (let gy = rect.y + 36; gy < rect.y + rect.h; gy += 36) { c.moveTo(rect.x, gy); c.lineTo(rect.x + rect.w, gy); }
+        c.stroke();
+        const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2 - 10;
+        box(c, cx - 30, cy - 18, 60, 40, 8, p.surface, p.ink, 3);
+        c.beginPath(); c.arc(cx, cy + 2, 10, 0, Math.PI * 2); c.strokeStyle = p.ink; c.lineWidth = 3; c.stroke();
+        c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '800 17px "Noto Sans TC", Montserrat, sans-serif';
+        c.fillText(slotIdx === 1 ? '點擊 📷 上傳相片 2' : 'Tap 📷 to add photo', cx, cy + 42);
+      }
+      c.restore();
+
+      if (borderW > 0) {
+        rrPath(c, rect.x, rect.y, rect.w, rect.h, radius);
+        c.strokeStyle = p.ink; c.lineWidth = borderW; c.stroke();
+      }
+      if (frameStyle === 'corners') {
+        const tab = 28;
+        [{x:rect.x-2,y:rect.y-2,sx:1,sy:1},{x:rect.x+rect.w+2,y:rect.y-2,sx:-1,sy:1},{x:rect.x-2,y:rect.y+rect.h+2,sx:1,sy:-1},{x:rect.x+rect.w+2,y:rect.y+rect.h+2,sx:-1,sy:-1}].forEach(cn => {
+          c.save(); c.translate(cn.x, cn.y); c.scale(cn.sx, cn.sy);
+          c.fillStyle = p.primary; c.strokeStyle = p.ink; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(0,0); c.lineTo(tab,0); c.lineTo(0,tab); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        });
+      }
+    }
+
+    function drawLockedFooter(c, W, H, p) {
+      const fy = H - 30;
+      c.save();
+      c.fillStyle = p.bg;
+      c.fillRect(0, H - 56, W, 56);
+
+      // IG icon
+      c.save(); c.translate(48, fy);
+      box(c, -10, -10, 20, 20, 5.5, p.secondary, p.ink, 2.2);
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.1;
+      c.beginPath(); c.arc(0, 0, 4.5, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(5.2, -5.2, 1.4, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      c.fillStyle = p.ink; c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif';
+      c.fillText('IG @gaifong.guide  •  HKYAS 十全十美  •  HK Young Ambassador', 68, fy, W - 260);
+
+      c.textAlign = 'right'; c.font = '800 15.5px Montserrat, sans-serif';
+      const rTxt = 'SAVE & SHARE';
+      const rw = c.measureText(rTxt).width;
+      c.fillText(rTxt, W - 36, fy);
+
+      c.save(); c.translate(W - 36 - rw - 16, fy);
+      c.fillStyle = p.primary; c.strokeStyle = p.ink; c.lineWidth = 2.1; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(-6,-8.5); c.lineTo(6,-8.5); c.lineTo(6,8.5); c.lineTo(0,4); c.lineTo(-6,8.5); c.closePath();
+      c.fill(); c.stroke();
+      c.restore();
+      c.restore();
+    }
+
+    // --- RENDER ALL ACTIVE STICKERS ON TOP LAYER ---
+    function drawActiveStickers(c, isExport) {
+      const all = getAllStickers();
+      state.activeStickers.forEach(item => {
+        const def = all.find(s => s.id === item.stickerId);
+        if (!def) return;
+        const entry = loadStickerEntry(def);
+        if (!entry || !entry.loaded) return;
+
+        const sz = 160 * (item.scale / 100);
+        c.save();
+        c.translate(item.x, item.y);
+        c.rotate((item.rot * Math.PI) / 180);
+        if (item.flipX) c.scale(-1, 1);
+
+        c.shadowColor = 'rgba(15, 23, 42, 0.25)';
+        c.shadowBlur = 12;
+        c.shadowOffsetX = 0;
+        c.shadowOffsetY = 5;
+
+        if (item.dieCut && entry.dieCutCanvas) {
+          c.drawImage(entry.dieCutCanvas, -sz / 2, -sz / 2, sz, sz);
+        } else {
+          const pad = sz * 0.1;
+          const dSz = sz - pad * 2;
+          const r = Math.min(dSz / entry.img.width, dSz / entry.img.height);
+          const dw = entry.img.width * r, dh = entry.img.height * r;
+          c.drawImage(entry.img, -dw / 2, -dh / 2, dw, dh);
+        }
+        c.restore();
+
+        // Selection bounding box (Preview ONLY, NEVER on exported image!)
+        if (!isExport && item.uid === state.selectedStickerUid) {
+          c.save();
+          c.translate(item.x, item.y);
+          c.rotate((item.rot * Math.PI) / 180);
+          const half = sz / 2 + 6;
+          c.strokeStyle = '#0EA5E9';
+          c.lineWidth = 3.5;
+          c.setLineDash([10, 7]);
+          c.strokeRect(-half, -half, half * 2, half * 2);
+          c.setLineDash([]);
+          c.fillStyle = '#FFFFFF';
+          [[-half,-half],[half,-half],[-half,half],[half,half]].forEach(([cx, cy]) => {
+            c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill(); c.stroke();
+          });
+          c.restore();
+        }
+      });
+    }
+
+    function renderToContext(c, targetW, targetH, isExport = false) {
+      const W = 1080;
+      const H = state.ratio === '4:5' ? 1350 : 1080;
+      const extraH = H - 1080;
+      const p = PALETTES[state.palette] || PALETTES['warm_cream'];
+      activePhotoRects = [null, null];
+
+      c.save();
+      c.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+      c.fillStyle = p.bg;
+      c.fillRect(0, 0, W, H);
+
+      const L = state.layout;
+      if (L !== 'magazine') {
+        box(c, 26, 26, W - 52, H - 86, 28, p.bg, p.ink, 4);
+      }
+
+      if (L === 'event') {
+        box(c, 168, 74, 744, 108, 22, p.surface, p.ink, 4);
+        const eb = (state.tag || '').toUpperCase();
+        c.font = '800 18px Montserrat, "Noto Sans TC", sans-serif';
+        const ebW = Math.min(640, Math.max(220, c.measureText(eb).width + 44));
+        box(c, 540 - ebW / 2, 50, ebW, 36, 18, p.primary, p.ink, 3.2);
+        c.fillStyle = p.isDark ? '#161A2B' : p.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(eb, 540, 69, ebW - 20);
+        fitFont(c, state.title || 'EVENT NAME', 44, 690);
+        c.fillStyle = p.ink; c.fillText(state.title || 'EVENT NAME', 540, 134);
+        c.font = '700 20px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillStyle = p.muted; c.fillText(state.subtitle || '', 540, 210, 780);
+
+        const midH = 540 + extraH;
+        box(c, 54, 244, 128, midH, 22, p.surface, p.ink, 4);
+        c.fillStyle = p.ink; c.textAlign = 'center';
+        ['D','A','T','E','•','日','期'].forEach((ch, i) => {
+          c.font = ch === '•' ? '800 18px Montserrat' : '900 26px Montserrat, "Noto Sans TC", sans-serif';
+          c.fillText(ch, 118, 294 + i * 36);
+        });
+        c.strokeStyle = p.grid; c.lineWidth = 3; c.beginPath(); c.moveTo(78, 558); c.lineTo(158, 558); c.stroke();
+        c.fillStyle = p.secondary; c.font = '900 21px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.date, 106, 3).forEach((ln, i) => c.fillText(ln, 118, 608 + i * 28));
+
+        drawPhotoSlot(c, 0, { x: 204, y: 244, w: 822, h: midH }, p, 14, 3.8, 'corners');
+
+        const by = 808 + extraH;
+        box(c, 54, by, 972, 186, 22, p.surface, p.ink, 4);
+        box(c, 78, by - 18, 300, 34, 17, p.primary, p.ink, 3);
+        c.fillStyle = p.isDark ? '#161A2B' : p.ink; c.textAlign = 'center'; c.font = '800 16px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText('💡 EVENT DETAILS • 活動詳情', 228, by - 1);
+        c.textAlign = 'left';
+        [['📍 Location: ', state.location], ['🚇 Transport: ', state.transport], ['✨ Tip: ', state.extra]].forEach(([k, v], i) => {
+          const ry = by + 40 + i * 32;
+          c.fillStyle = p.ink; c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif'; c.fillText(k, 78, ry);
+          const kw = c.measureText(k).width;
+          c.fillStyle = p.muted; c.font = '500 17px Montserrat, "Noto Sans TC", sans-serif'; c.fillText(v || '', 78 + kw, ry, 920 - kw);
+        });
+        c.fillStyle = p.ink; c.font = '600 16px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, 920, 2).forEach((ln, i) => c.fillText(ln, 78, by + 138 + i * 22));
+      }
+
+      else if (L === 'food') {
+        box(c, 220, 52, 640, 42, 21, p.secondary, p.ink, 3.5);
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '800 19px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText((state.tag || 'MUST-TRY HK FOOD').toUpperCase(), 540, 74, 600);
+        fitFont(c, state.title || 'HK FOOD', 46, 860, 'Fredoka, "Noto Sans TC", sans-serif');
+        c.fillStyle = p.ink; c.fillText(state.title || 'HK FOOD', 540, 134);
+        c.fillStyle = p.muted; c.font = '700 20px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(state.subtitle || '', 540, 178, 820);
+
+        const polH = 540 + extraH;
+        box(c, 84, 210, 912, polH, 20, p.surface, p.ink, 4);
+        drawPhotoSlot(c, 0, { x: 106, y: 232, w: 868, h: polH - 72 }, p, 12);
+        c.font = '900 20px Montserrat, sans-serif';
+        const bw = Math.min(340, Math.max(180, c.measureText(state.date || 'HK$38').width + 44));
+        box(c, 960 - bw, 246, bw, 46, 23, p.primary, p.ink, 3.5);
+        c.fillStyle = p.isDark ? '#161A2B' : p.ink; c.textAlign = 'center'; c.fillText(state.date || 'HK$38', 960 - bw / 2, 270);
+        c.fillStyle = p.ink; c.font = '700 17px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(wrapLines(c, state.details, 840, 1)[0] || '', 540, 210 + polH - 22);
+
+        const by = 776 + extraH;
+        box(c, 84, by, 444, 214, 20, p.surface, p.ink, 4);
+        box(c, 552, by, 444, 214, 20, p.surface, p.ink, 4);
+        box(c, 106, by + 18, 170, 32, 16, p.primary, p.ink, 2.8);
+        c.fillStyle = p.isDark ? '#161A2B' : p.ink; c.textAlign = 'center'; c.font = '800 15px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText('📍 Where to Go', 191, by + 35);
+        c.textAlign = 'left'; c.fillStyle = p.ink; c.font = '600 18px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.location, 396, 3).forEach((ln, i) => c.fillText(ln, 108, by + 76 + i * 28));
+
+        box(c, 574, by + 18, 170, 32, 16, p.accent, p.ink, 2.8);
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '800 15px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText('🚇 Transport & Tip', 659, by + 35);
+        c.textAlign = 'left'; c.fillStyle = p.ink; c.font = '600 17px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.transport, 396, 2).forEach((ln, i) => c.fillText(ln, 576, by + 74 + i * 26));
+        c.fillStyle = p.secondary; c.font = '700 16px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, `💡 ${state.extra || ''}`, 396, 2).forEach((ln, i) => c.fillText(ln, 576, by + 142 + i * 24));
+      }
+
+      else if (L === 'ticket') {
+        const tx = 64, ty = 64, tw = 952, th = 928 + extraH;
+        const tearY = 716 + extraH;
+        box(c, tx, ty, tw, th, 26, p.surface, p.ink, 4.2);
+
+        box(c, tx + 24, ty + 24, tw - 48, 124, 18, p.primary, p.ink, 3.5);
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText((state.tag || 'ICONIC HK RIDE').toUpperCase(), tx + 52, ty + 54);
+        fitFont(c, state.title || 'HK TRAM', 42, 650);
+        c.fillText(state.title || 'HK TRAM', tx + 52, ty + 102);
+
+        box(c, tx + tw - 210, ty + 46, 158, 76, 12, p.surface, p.ink, 3.2);
+        c.fillStyle = p.secondary; c.textAlign = 'center'; c.font = '900 22px Montserrat, sans-serif';
+        c.fillText(state.date || 'HK$3.30', tx + tw - 131, ty + 84, 140);
+
+        drawPhotoSlot(c, 0, { x: tx + 28, y: ty + 170, w: tw - 56, h: 454 + extraH }, p, 14);
+
+        c.save(); c.strokeStyle = p.ink; c.lineWidth = 3.5; c.setLineDash([12, 10]);
+        c.beginPath(); c.moveTo(tx + 28, tearY); c.lineTo(tx + tw - 28, tearY); c.stroke(); c.restore();
+        c.fillStyle = p.bg; c.strokeStyle = p.ink; c.lineWidth = 4;
+        c.beginPath(); c.arc(tx, tearY, 24, -Math.PI/2, Math.PI/2); c.fill(); c.stroke();
+        c.beginPath(); c.arc(tx + tw, tearY, 24, Math.PI/2, -Math.PI/2); c.fill(); c.stroke();
+
+        const sw = (tw - 88) / 3;
+        [['LOCATION', state.location], ['TRANSPORT', state.transport], ['STUDENT TIP', state.extra]].forEach(([k, v], i) => {
+          const sx = tx + 28 + i * (sw + 16);
+          box(c, sx, tearY + 22, sw, 142, 14, p.bg, p.ink, 3.2);
+          c.fillStyle = p.secondary; c.textAlign = 'center'; c.font = '800 14px Montserrat, sans-serif';
+          c.fillText(k, sx + sw / 2, tearY + 44);
+          c.fillStyle = p.ink; c.font = '700 16px Montserrat, "Noto Sans TC", sans-serif';
+          wrapLines(c, v, sw - 22, 3).forEach((ln, li) => c.fillText(ln, sx + sw / 2, tearY + 76 + li * 24));
+        });
+
+        c.fillStyle = p.muted; c.textAlign = 'center'; c.font = '600 16px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, tw - 80, 2).forEach((ln, i) => c.fillText(ln, 540, tearY + 194 + i * 22));
+      }
+
+      else if (L === 'cantonese') {
+        box(c, 290, 56, 500, 44, 22, p.primary, p.ink, 3.5);
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '800 19px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText((state.tag || 'CANTONESE 101').toUpperCase(), 540, 79);
+
+        box(c, 74, 122, 932, 236, 26, p.surface, p.ink, 4.2);
+        fitFont(c, state.title || '唔該有落！', 84, 860, '"Noto Sans TC", Fredoka, sans-serif');
+        c.fillStyle = p.ink; c.fillText(state.title || '唔該有落！', 540, 200);
+
+        const jyut = state.subtitle || 'M4 Goi1 Yau5 Lok6';
+        c.font = '800 24px Fredoka, Montserrat, sans-serif';
+        const jw = Math.min(680, Math.max(260, c.measureText(jyut).width + 54));
+        box(c, 540 - jw / 2, 266, jw, 46, 23, p.secondary, p.ink, 3.2);
+        c.fillStyle = '#FFFFFF'; c.fillText(`🗣️ ${jyut}`, 540, 290);
+        c.fillStyle = p.primary; c.font = '900 22px Montserrat, sans-serif';
+        c.fillText(`= "${state.date || 'NEXT STOP, PLEASE!'}"`, 540, 336, 860);
+
+        const midY = 384, midH = 420 + extraH;
+        drawPhotoSlot(c, 0, { x: 74, y: midY, w: 430, h: midH }, p, 20);
+        box(c, 528, midY, 478, midH, 24, p.surface, p.ink, 4);
+
+        let cy = midY + 34;
+        [['When to Use', state.location, p.primary], ['Pro Tip', state.transport, p.accent], ['Bonus', state.extra, p.secondary]].forEach(([k, v, col]) => {
+          box(c, 554, cy, 170, 32, 16, col, p.ink, 2.8);
+          c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '800 15px Montserrat, sans-serif';
+          c.fillText(k, 639, cy + 17);
+          c.textAlign = 'left'; c.fillStyle = p.ink; c.font = '600 17px Montserrat, "Noto Sans TC", sans-serif';
+          const lines = wrapLines(c, v, 424, 3);
+          lines.forEach((ln, li) => c.fillText(ln, 556, cy + 54 + li * 24));
+          cy += 64 + Math.max(1, lines.length) * 24;
+        });
+
+        const by = 828 + extraH;
+        box(c, 74, by, 932, 162, 22, p.primary, p.ink, 4);
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'left'; c.font = '800 18px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText('💡 CULTURAL NOTE • 文化小貼士', 104, by + 36);
+        c.font = '600 19px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, 870, 3).forEach((ln, i) => c.fillText(ln, 104, by + 76 + i * 28));
+      }
+
+      else if (L === 'magazine') {
+        const heroH = H - 56;
+        drawPhotoSlot(c, 0, { x: 0, y: 0, w: W, h: heroH }, p, 0, 0);
+        // Gradient scrim for legibility
+        const grad = c.createLinearGradient(0, heroH * 0.4, 0, heroH);
+        grad.addColorStop(0, 'rgba(15, 23, 42, 0)');
+        grad.addColorStop(0.55, 'rgba(15, 23, 42, 0.55)');
+        grad.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+        c.fillStyle = grad;
+        c.fillRect(0, heroH * 0.4, W, heroH * 0.6);
+
+        // Top Masthead Pill
+        c.font = '800 18px Montserrat, "Noto Sans TC", sans-serif';
+        const eb = (state.tag || 'HONG KONG EXPLORE').toUpperCase();
+        const ebW = Math.min(640, Math.max(240, c.measureText(eb).width + 48));
+        box(c, 540 - ebW / 2, 46, ebW, 44, 22, p.primary, '#FFFFFF', 3);
+        c.fillStyle = p.isDark ? '#161A2B' : '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(eb, 540, 69);
+
+        // Bottom Editorial Story Callout
+        const sy = heroH - 290;
+        c.textAlign = 'left';
+        box(c, 64, sy - 46, 280, 36, 18, p.secondary, '#FFFFFF', 2.5);
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '900 16px Montserrat, sans-serif';
+        c.fillText(state.date || 'HONG KONG', 204, sy - 27, 250);
+
+        c.textAlign = 'left';
+        fitFont(c, state.title || 'DRAGON’S BACK', 54, 940, 'Fredoka, Montserrat, "Noto Sans TC", sans-serif');
+        c.fillStyle = '#FFFFFF'; c.fillText(state.title || 'DRAGON’S BACK', 64, sy + 28);
+        c.fillStyle = '#F4B844'; c.font = '700 22px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(state.subtitle || '', 64, sy + 76, 940);
+        c.fillStyle = '#E2E8F0'; c.font = '700 18px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(`📍 ${state.location || ''}`, 64, sy + 122, 940);
+        c.fillText(`⭐ ${state.transport || ''}   •   ✨ ${state.extra || ''}`, 64, sy + 156, 940);
+        c.fillStyle = '#FFFFFF'; c.font = '500 18px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, 940, 3).forEach((ln, i) => c.fillText(ln, 64, sy + 200 + i * 26));
+      }
+
+      else if (L === 'compare') {
+        box(c, 160, 54, 760, 118, 22, p.surface, p.ink, 4);
+        c.fillStyle = p.primary; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText((state.tag || 'DAY VS NIGHT').toUpperCase(), 540, 82);
+        fitFont(c, state.title || 'YAU MA TEI', 42, 700);
+        c.fillStyle = p.ink; c.fillText(state.title || 'YAU MA TEI', 540, 132);
+
+        const pY = 196, pH = 524 + extraH;
+        drawPhotoSlot(c, 0, { x: 58, y: pY, w: 468, h: pH }, p, 18);
+        drawPhotoSlot(c, 1, { x: 554, y: pY, w: 468, h: pH }, p, 18);
+
+        c.fillStyle = p.accent; c.strokeStyle = p.ink; c.lineWidth = 4;
+        c.beginPath(); c.arc(540, pY + pH / 2, 38, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#161A2B'; c.font = '900 24px Fredoka, Montserrat, sans-serif';
+        c.fillText('VS', 540, pY + pH / 2 + 1);
+
+        const by = pY + pH + 24;
+        box(c, 58, by, 964, 246, 22, p.surface, p.ink, 4);
+        c.textAlign = 'left'; c.fillStyle = p.primary; c.font = '800 18px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(`📍 ${state.date || ''}   •   ${state.subtitle || ''}`, 88, by + 38, 900);
+        c.fillStyle = p.ink; c.font = '700 17px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(`☀️ ${state.location || ''}`, 88, by + 80, 900);
+        c.fillText(`🌙 ${state.transport || ''}`, 88, by + 114, 900);
+        c.fillStyle = p.secondary; c.fillText(`💡 ${state.extra || ''}`, 88, by + 148, 900);
+        c.fillStyle = p.muted; c.font = '500 17px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, 900, 2).forEach((ln, i) => c.fillText(ln, 88, by + 188 + i * 24));
+      }
+
+      else if (L === 'list') {
+        box(c, 74, 58, 932, 134, 24, p.primary, p.ink, 4);
+        box(c, 102, 76, 220, 34, 17, p.secondary, p.ink, 3);
+        c.fillStyle = p.ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '900 16px Montserrat, sans-serif';
+        c.fillText(state.date || 'JAN – FEB', 212, 94, 200);
+        c.textAlign = 'left'; c.fillStyle = '#FFFFFF'; c.font = '700 16px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(state.tag || '', 340, 94, 640);
+        fitFont(c, state.title || 'FESTIVE GUIDE', 44, 870);
+        c.fillText(state.title || 'FESTIVE GUIDE', 102, 150);
+
+        const pH = 406 + extraH;
+        drawPhotoSlot(c, 0, { x: 74, y: 214, w: 932, h: pH }, p, 20);
+
+        const by = 642 + extraH;
+        box(c, 74, by, 932, 348, 24, p.surface, p.ink, 4);
+        c.fillStyle = p.primary; c.textAlign = 'left'; c.font = '900 19px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(`✅ 3 KEY HIGHLIGHTS • ${state.subtitle || '攻略重點'}`, 104, by + 38, 870);
+
+        [state.location, state.transport, state.extra].forEach((val, i) => {
+          const cy = by + 96 + i * 70;
+          c.fillStyle = i === 1 ? p.secondary : (i === 2 ? p.accent : p.primary);
+          c.strokeStyle = p.ink; c.lineWidth = 3;
+          c.beginPath(); c.arc(124, cy, 19, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '900 18px Montserrat, sans-serif';
+          c.fillText(String(i + 1), 124, cy + 1);
+          c.textAlign = 'left'; c.fillStyle = p.ink; c.font = '700 18px Montserrat, "Noto Sans TC", sans-serif';
+          wrapLines(c, val, 810, 2).forEach((ln, li) => c.fillText(ln, 160, cy - 8 + li * 24));
+        });
+        c.fillStyle = p.muted; c.font = '600 16px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, 870, 2).forEach((ln, i) => c.fillText(ln, 104, by + 296 + i * 22));
+      }
+
+      else if (L === 'postcard') {
+        box(c, 54, 54, 972, 940 + extraH, 16, p.surface, p.ink, 4, true);
+        c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillStyle = p.secondary; c.font = '800 18px Montserrat, sans-serif';
+        c.fillText((state.tag || 'GREETINGS FROM HONG KONG').toUpperCase(), 92, 98, 660);
+        fitFont(c, state.title || 'KAI TAK', 46, 680, 'Fredoka, Montserrat, "Noto Sans TC", sans-serif');
+        c.fillStyle = p.ink; c.fillText(state.title || 'KAI TAK', 92, 148);
+        c.fillStyle = p.muted; c.font = '700 18px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(state.subtitle || '', 92, 190, 680);
+
+        const sx = 860, sy = 78, sw = 128, sh = 128;
+        box(c, sx, sy, sw, sh, 8, p.bg, p.ink, 3.2);
+        c.save(); c.strokeStyle = p.ink; c.lineWidth = 2; c.setLineDash([4, 4]); c.strokeRect(sx + 8, sy + 8, sw - 16, sh - 16); c.restore();
+        c.fillStyle = p.primary; c.textAlign = 'center'; c.font = '900 16px Montserrat, sans-serif';
+        c.fillText(state.date || 'HK POST', sx + sw / 2, sy + 42, 104);
+        c.font = '800 28px sans-serif'; c.fillText('⛵', sx + sw / 2, sy + 82);
+        c.fillStyle = p.muted; c.font = '700 12px Montserrat, sans-serif'; c.fillText('2027', sx + sw / 2, sy + 110);
+
+        const pH = 472 + extraH;
+        drawPhotoSlot(c, 0, { x: 92, y: 224, w: 896, h: pH }, p, 14);
+        const ny = 720 + extraH;
+        box(c, 92, ny, 896, 242, 16, p.bg, p.ink, 3.5);
+        c.textAlign = 'left'; c.fillStyle = p.primary; c.font = '800 17px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(`🗺️ ${state.location || ''}`, 120, ny + 38, 840);
+        c.fillStyle = p.ink; c.font = '700 17px Montserrat, "Noto Sans TC", sans-serif';
+        c.fillText(`⏰ ${state.transport || ''}`, 120, ny + 76, 840);
+        c.fillText(`💎 ${state.extra || ''}`, 120, ny + 112, 840);
+        c.strokeStyle = p.grid; c.lineWidth = 2; c.beginPath(); c.moveTo(120, ny + 136); c.lineTo(960, ny + 136); c.stroke();
+        c.fillStyle = p.muted; c.font = '500 17px Montserrat, "Noto Sans TC", sans-serif';
+        wrapLines(c, state.details, 840, 3).forEach((ln, i) => c.fillText(ln, 120, ny + 162 + i * 25));
+      }
+
+      // Permanent Locked Brand Footer
+      drawLockedFooter(c, W, H, p);
+
+      // Unlimited Stickers ALWAYS on Top Layer
+      drawActiveStickers(c, isExport);
+
+      c.restore();
+    }
+
+    function renderPreview() {
+      const W = 1080, H = state.ratio === '4:5' ? 1350 : 1080;
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      renderToContext(ctx, W, H, false);
+    }
+
+    // =========================================================================
+    // 9. UNLIMITED STICKER MANAGEMENT & INSPECTOR
+    // =========================================================================
+    function addStickerToCanvas(stickerId) {
+      const W = 1080, H = state.ratio === '4:5' ? 1350 : 1080;
+      const offset = (state.activeStickers.length % 6) * 26 - 65;
+      const uid = 'st-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const newItem = {
+        uid, stickerId,
+        x: Math.round(W / 2 + offset),
+        y: Math.round(H / 2 + offset),
+        scale: 100, rot: 0, flipX: false, dieCut: true
+      };
+      state.activeStickers.push(newItem);
+      state.selectedStickerUid = uid;
+      state.touchMode = 'sticker';
+      syncUI();
+      renderPreview();
+      const def = getAllStickers().find(s => s.id === stickerId);
+      showToast(`✨ 已加入「${def ? def.name : '貼紙'}」，可直接拖曳或調整大細！`);
+    }
+
+    function getSelectedSticker() {
+      return state.activeStickers.find(s => s.uid === state.selectedStickerUid) || null;
+    }
+
+    function syncInspectorUI() {
+      $('activeStickerCount').textContent = state.activeStickers.length;
+      const sel = getSelectedSticker();
+      const panel = $('stickerInspector');
+      if (!sel) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      const def = getAllStickers().find(s => s.id === sel.stickerId);
+      $('lblSelectedStickerName').textContent = def ? def.name : '貼紙';
+      $('rngStickerScale').value = sel.scale;
+      $('lblStickerScale').textContent = `${sel.scale}%`;
+      $('rngStickerRot').value = sel.rot;
+      $('lblStickerRot').textContent = `${sel.rot}°`;
+      const dcBtn = $('btnStickerDiecut');
+      dcBtn.classList.toggle('bg-[#1E344B]', sel.dieCut);
+      dcBtn.classList.toggle('text-white', sel.dieCut);
+      dcBtn.classList.toggle('bg-white', !sel.dieCut);
+      dcBtn.classList.toggle('text-[#1E344B]', !sel.dieCut);
+    }
+
+    // Inspector Listeners
+    $('btnDeselectSticker').addEventListener('click', () => { state.selectedStickerUid = null; syncInspectorUI(); renderPreview(); });
+    $('rngStickerScale').addEventListener('input', () => { const s = getSelectedSticker(); if (!s) return; s.scale = Number($('rngStickerScale').value); syncInspectorUI(); renderPreview(); });
+    $('btnSizeDown').addEventListener('click', () => { const s = getSelectedSticker(); if (!s) return; s.scale = Math.max(30, s.scale - 10); syncInspectorUI(); renderPreview(); });
+    $('btnSizeUp').addEventListener('click', () => { const s = getSelectedSticker(); if (!s) return; s.scale = Math.min(250, s.scale + 10); syncInspectorUI(); renderPreview(); });
+    $('rngStickerRot').addEventListener('input', () => { const s = getSelectedSticker(); if (!s) return; s.rot = Number($('rngStickerRot').value); syncInspectorUI(); renderPreview(); });
+    $('btnResetRot').addEventListener('click', () => { const s = getSelectedSticker(); if (!s) return; s.rot = 0; syncInspectorUI(); renderPreview(); });
+    $('btnStickerFlip').addEventListener('click', () => { const s = getSelectedSticker(); if (!s) return; s.flipX = !s.flipX; renderPreview(); });
+    $('btnStickerDiecut').addEventListener('click', () => { const s = getSelectedSticker(); if (!s) return; s.dieCut = !s.dieCut; syncInspectorUI(); renderPreview(); });
+    $('btnStickerFront').addEventListener('click', () => {
+      const idx = state.activeStickers.findIndex(s => s.uid === state.selectedStickerUid);
+      if (idx < 0) return;
+      const [item] = state.activeStickers.splice(idx, 1);
+      state.activeStickers.push(item);
+      renderPreview(); showToast('⬆️ 已移至最頂層');
+    });
+    $('btnStickerDup').addEventListener('click', () => {
+      const s = getSelectedSticker(); if (!s) return;
+      const copy = { ...s, uid: 'st-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), x: s.x + 36, y: s.y + 36 };
+      state.activeStickers.push(copy); state.selectedStickerUid = copy.uid;
+      syncInspectorUI(); renderPreview(); showToast('📋 已複製貼紙');
+    });
+    $('btnStickerDel').addEventListener('click', () => {
+      state.activeStickers = state.activeStickers.filter(s => s.uid !== state.selectedStickerUid);
+      state.selectedStickerUid = null; syncInspectorUI(); renderPreview(); showToast('🗑️ 已刪除貼紙');
+    });
+    $('btnClearStickers').addEventListener('click', () => {
+      state.activeStickers = []; state.selectedStickerUid = null; syncInspectorUI(); renderPreview(); showToast('🧹 已清空畫布所有貼紙');
+    });
+
+    // =========================================================================
+    // 10. UI RENDERERS
+    // =========================================================================
+    function renderAllUI() {
+      renderTemplateGrid();
+      renderLayoutGrid();
+      renderThemeGrid();
+      renderStickerLibrary();
+      renderAdminCustomStickers();
+      syncUI();
+    }
+
+    function renderTemplateGrid() {
+      $('templateCount').textContent = state.templates.length;
+      $('templateGrid').innerHTML = state.templates.map(tpl => {
+        const pal = PALETTES[tpl.palette] || PALETTES['warm_cream'];
+        const active = state.activeTemplateId === tpl.id;
+        return `
+          <button type="button" data-tpl="${tpl.id}" class="tpl-card p-3 rounded-xl border-2 text-left transition flex items-start gap-2.5 ${active ? 'border-[#1E344B] bg-[#FFF4D6]/60 shadow-sm' : 'border-[#1E344B]/12 bg-[#FDF8EE]/40 hover:bg-[#FDF8EE]'}">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 border border-black/10" style="background:${pal.bg}">${tpl.emoji || '✨'}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black text-[#1E344B] truncate">${tpl.name}</div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">${tpl.title || ''}</p>
+            </div>
+          </button>`;
+      }).join('');
+      document.querySelectorAll('.tpl-card').forEach(b => b.addEventListener('click', () => {
+        const f = state.templates.find(x => x.id === b.dataset.tpl);
+        if (f) applyTemplate(f, true);
+      }));
+    }
+
+    function renderLayoutGrid() {
+      $('layoutGrid').innerHTML = LAYOUTS.map(l => `
+        <button type="button" data-ly="${l.id}" class="ly-opt p-2.5 rounded-xl border-2 text-left transition ${state.layout === l.id ? 'border-[#1E344B] bg-[#FFF4D6]/70 shadow-sm' : 'border-[#1E344B]/12 bg-white hover:bg-slate-50'}">
+          <div class="text-lg">${l.emoji}</div>
+          <div class="text-xs font-extrabold text-[#1E344B] truncate mt-0.5">${l.name}</div>
+        </button>`).join('');
+      document.querySelectorAll('.ly-opt').forEach(b => b.addEventListener('click', () => {
+        state.layout = b.dataset.ly; syncUI(); renderLayoutGrid(); renderPreview();
+      }));
+    }
+
+    function renderThemeGrid() {
+      $('themeGrid').innerHTML = Object.entries(PALETTES).map(([id, p]) => `
+        <button type="button" data-pal="${id}" class="pal-opt p-2.5 rounded-xl border-2 text-left transition ${state.palette === id ? 'border-[#1E344B] bg-[#FFF4D6]/70 shadow-sm' : 'border-[#1E344B]/12 bg-white hover:bg-slate-50'}">
+          <div class="flex items-center gap-1 mb-1">
+            <span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background:${p.bg}"></span>
+            <span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background:${p.primary}"></span>
+            <span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background:${p.secondary}"></span>
+            <span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background:${p.ink}"></span>
+          </div>
+          <div class="text-xs font-extrabold text-[#1E344B]">${p.name}</div>
+        </button>`).join('');
+      document.querySelectorAll('.pal-opt').forEach(b => b.addEventListener('click', () => {
+        state.palette = b.dataset.pal; renderThemeGrid(); renderPreview();
+      }));
+    }
+
+    function renderStickerLibrary() {
+      const all = getAllStickers();
+      const list = state.stickerCatFilter === 'all' ? all : all.filter(s => s.category === state.stickerCatFilter);
+      if (!list.length) {
+        $('stickerLibraryGrid').innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-6">呢個分類暫未有貼紙，管理員可喺「🔐 管理員」新增！</p>';
+        return;
+      }
+      $('stickerLibraryGrid').innerHTML = list.map(st => {
+        const src = getStickerSrc(st);
+        return `
+          <button type="button" data-add-st="${st.id}" class="st-lib-btn p-2 rounded-xl border-2 border-[#1E344B]/12 bg-[#FDF8EE]/60 hover:bg-[#FFF4D6] hover:border-[#1E344B] flex flex-col items-center justify-center gap-1 transition active:scale-95">
+            <img src="${src}" alt="${st.name}" class="w-12 h-12 object-contain pointer-events-none" />
+            <span class="text-[11px] font-extrabold text-[#1E344B] truncate w-full text-center">${st.name}</span>
+          </button>`;
+      }).join('');
+      document.querySelectorAll('.st-lib-btn').forEach(b => b.addEventListener('click', () => addStickerToCanvas(b.dataset.addSt)));
+    }
+
+    function applyTemplate(tpl, notify = true) {
+      state.activeTemplateId = tpl.id;
+      state.layout = tpl.layout || 'event';
+      state.palette = tpl.palette || 'warm_cream';
+      state.ratio = tpl.ratio || '1:1';
+      state.tag = tpl.tag || ''; state.title = tpl.title || '';
+      state.subtitle = tpl.subtitle || ''; state.date = tpl.date || '';
+      state.location = tpl.location || ''; state.transport = tpl.transport || '';
+      state.extra = tpl.extra || ''; state.details = tpl.details || '';
+      state.activeStickers = (tpl.stickers || []).map((s, idx) => ({
+        ...s, uid: 'st-' + Date.now() + '-' + idx
+      }));
+      state.selectedStickerUid = null;
+      renderAllUI();
+      renderPreview();
+      if (notify) showToast(`已套用：${tpl.emoji || ''} ${tpl.name}`);
+    }
+
+    function syncUI() {
+      $('inpTag').value = state.tag; $('inpTitle').value = state.title;
+      $('inpSubtitle').value = state.subtitle; $('inpDate').value = state.date;
+      $('inpLocation').value = state.location; $('inpTransport').value = state.transport;
+      $('inpExtra').value = state.extra; $('inpDetails').value = state.details;
+      $('rngTitleScale').value = state.titleScale;
+
+      const isCompare = state.layout === 'compare';
+      $('photoLabel1').classList.toggle('hidden', !isCompare);
+      $('quickPhotoSlotBar').classList.toggle('hidden', !isCompare);
+      if (!isCompare) state.activeSlot = 0;
+
+      const curP = state.photos[state.activeSlot];
+      $('rngZoom').value = curP.zoom;
+      $('lblZoom').textContent = `${curP.zoom}%`;
+
+      document.querySelectorAll('.ratio-btn').forEach(b => {
+        const a = b.dataset.ratio === state.ratio;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-[#FDF8EE]', a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      document.querySelectorAll('.touch-mode-btn').forEach(b => {
+        const a = b.dataset.touchMode === state.touchMode;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      document.querySelectorAll('.slot-btn').forEach(b => {
+        const a = Number(b.dataset.activeSlot) === state.activeSlot;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a); b.classList.toggle('bg-white', !a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+
+      const meta = LAYOUTS.find(l => l.id === state.layout);
+      $('previewTitleLabel').textContent = `${meta ? meta.emoji + ' ' + meta.name : '即時預覽'} (${state.ratio})`;
+      syncInspectorUI();
+    }
+
+    // =========================================================================
+    // 11. DIRECT CANVAS MANIPULATION (POINTER EVENTS FOR STICKERS & PHOTOS)
+    // =========================================================================
+    let dragMode = null, dragTarget = null, startX = 0, startY = 0, origX = 0, origY = 0;
+
+    function getCanvasPt(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * canvas.width,
+        y: ((e.clientY - r.top) / r.height) * canvas.height
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPt(e);
+
+      // 1. Check top-most sticker hit first (if in sticker mode, or direct tap on a sticker)
+      if (state.touchMode === 'sticker') {
+        for (let i = state.activeStickers.length - 1; i >= 0; i--) {
+          const st = state.activeStickers[i];
+          const hitR = (160 * (st.scale / 100)) * 0.52;
+          if (Math.hypot(pt.x - st.x, pt.y - st.y) <= hitR) {
+            state.selectedStickerUid = st.uid;
+            dragMode = 'sticker'; dragTarget = st;
+            startX = pt.x; startY = pt.y; origX = st.x; origY = st.y;
+            canvas.setPointerCapture(e.pointerId);
+            syncInspectorUI(); renderPreview();
+            return;
+          }
+        }
+        // Tapped empty canvas -> deselect sticker
+        if (state.selectedStickerUid) {
+          state.selectedStickerUid = null;
+          syncInspectorUI(); renderPreview();
+        }
+      }
+
+      // 2. Photo pan mode
+      if (state.touchMode === 'photo') {
+        for (let i = 0; i < activePhotoRects.length; i++) {
+          const rect = activePhotoRects[i];
+          if (rect && state.photos[i].img && pt.x >= rect.x && pt.x <= rect.x + rect.w && pt.y >= rect.y && pt.y <= rect.y + rect.h) {
+            state.activeSlot = i;
+            dragMode = 'photo'; dragTarget = state.photos[i];
+            startX = pt.x; startY = pt.y; origX = dragTarget.panX; origY = dragTarget.panY;
+            canvas.setPointerCapture(e.pointerId);
+            syncUI();
+            return;
+          }
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragMode || !dragTarget) return;
+      const pt = getCanvasPt(e);
+      if (dragMode === 'sticker') {
+        dragTarget.x = Math.round(origX + (pt.x - startX));
+        dragTarget.y = Math.round(origY + (pt.y - startY));
+      } else if (dragMode === 'photo') {
+        dragTarget.panX = Math.round(origX + (pt.x - startX));
+        dragTarget.panY = Math.round(origY + (pt.y - startY));
+      }
+      renderPreview();
+    });
+
+    canvas.addEventListener('pointerup', () => { dragMode = null; dragTarget = null; });
+    canvas.addEventListener('pointercancel', () => { dragMode = null; dragTarget = null; });
+
+    // =========================================================================
+    // 12. GENERAL UI EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const a = b === btn;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-[#FDF8EE]', a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      $(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+    }));
+
+    document.querySelectorAll('.scat-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.stickerCatFilter = btn.dataset.scat;
+      document.querySelectorAll('.scat-btn').forEach(b => {
+        const a = b === btn;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a); b.classList.toggle('bg-[#F4EFE6]', !a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      renderStickerLibrary();
+    }));
+
+    document.querySelectorAll('.ratio-btn').forEach(b => b.addEventListener('click', () => { state.ratio = b.dataset.ratio; syncUI(); renderPreview(); }));
+    document.querySelectorAll('.touch-mode-btn').forEach(b => b.addEventListener('click', () => {
+      state.touchMode = b.dataset.touchMode;
+      if (state.touchMode === 'photo') state.selectedStickerUid = null;
+      syncUI(); renderPreview();
+    }));
+    document.querySelectorAll('.slot-btn').forEach(b => b.addEventListener('click', () => { state.activeSlot = Number(b.dataset.activeSlot); syncUI(); }));
+
+    let previewCollapsed = false;
+    $('btnTogglePreview').addEventListener('click', () => {
+      previewCollapsed = !previewCollapsed;
+      $('previewCanvasWrapper').classList.toggle('hidden', previewCollapsed);
+      $('btnTogglePreview').textContent = previewCollapsed ? '展開' : '收起';
+    });
+    $('btnDismissBanner').addEventListener('click', () => $('announcementBar').classList.add('hidden'));
+
+    [['inpTag','tag'],['inpTitle','title'],['inpSubtitle','subtitle'],['inpDate','date'],['inpLocation','location'],['inpTransport','transport'],['inpExtra','extra'],['inpDetails','details']].forEach(([id, k]) => {
+      $(id).addEventListener('input', () => { state[k] = $(id).value; renderPreview(); });
+    });
+    $('rngTitleScale').addEventListener('input', () => { state.titleScale = Number($('rngTitleScale').value); renderPreview(); });
+
+    // Photo Upload & Nudge
+    function handlePhotoUpload(slot, file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.photos[slot] = { img, zoom: 100, panX: 0, panY: 0 };
+          state.activeSlot = slot;
+          state.touchMode = 'photo';
+          $(`btnRemovePhoto${slot}`).classList.remove('hidden');
+          syncUI(); renderPreview(); showToast(`📷 相片 ${slot + 1} 已載入！`);
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+    $('photoInput0').addEventListener('change', (e) => { if (e.target.files[0]) handlePhotoUpload(0, e.target.files[0]); });
+    $('photoInput1').addEventListener('change', (e) => { if (e.target.files[0]) handlePhotoUpload(1, e.target.files[0]); });
+    [0, 1].forEach(i => $(`btnRemovePhoto${i}`).addEventListener('click', () => {
+      state.photos[i] = { img: null, zoom: 100, panX: 0, panY: 0 };
+      $(`photoInput${i}`).value = ''; $(`btnRemovePhoto${i}`).classList.add('hidden');
+      syncUI(); renderPreview();
+    }));
+    $('rngZoom').addEventListener('input', () => { state.photos[state.activeSlot].zoom = Number($('rngZoom').value); $('lblZoom').textContent = `${$('rngZoom').value}%`; renderPreview(); });
+    $('btnResetPhotoPos').addEventListener('click', () => { state.photos[state.activeSlot].panX = 0; state.photos[state.activeSlot].panY = 0; renderPreview(); });
+    document.querySelectorAll('.nudge-btn').forEach(b => b.addEventListener('click', () => {
+      const pObj = state.photos[state.activeSlot]; if (!pObj.img) return;
+      pObj.panX += Number(b.dataset.dx); pObj.panY += Number(b.dataset.dy); renderPreview();
+    }));
+
+    // =========================================================================
+    // 13. ADMIN CONSOLE & GITHUB REST API CLOUD PUBLISH
+    // =========================================================================
+    document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', () => $(b.dataset.target).classList.add('hidden')));
+
+    $('btnAdminToggle').addEventListener('click', () => {
+      if (state.isAdmin) {
+        loadGhConfig(); renderAdminCustomStickers(); $('adminModal').classList.remove('hidden');
+      } else {
+        $('inpAdminPin').value = ''; $('adminPinModal').classList.remove('hidden');
+        setTimeout(() => $('inpAdminPin').focus(), 100);
+      }
+    });
+
+    $('btnSubmitPin').addEventListener('click', () => {
+      if ($('inpAdminPin').value.trim() === state.adminPin) {
+        state.isAdmin = true; $('adminBtnIcon').textContent = '👑';
+        $('adminPinModal').classList.add('hidden');
+        loadGhConfig(); renderAdminCustomStickers(); $('adminModal').classList.remove('hidden');
+        showToast('👑 已解鎖管理員控制台！');
+      } else { showToast('❌ 密碼錯誤'); }
+    });
+
+    $('btnAdminLogout').addEventListener('click', () => {
+      state.isAdmin = false; $('adminBtnIcon').textContent = '🔐'; $('adminModal').classList.add('hidden');
+      showToast('已登出管理員模式');
+    });
+
+    document.querySelectorAll('.atab-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.atab-btn').forEach(b => {
+        const a = b === btn;
+        b.classList.toggle('bg-[#1E344B]', a); b.classList.toggle('text-white', a); b.classList.toggle('text-[#1E344B]', !a);
+      });
+      document.querySelectorAll('.atab-panel').forEach(p => p.classList.add('hidden'));
+      $(`atab-${btn.dataset.atab}`).classList.remove('hidden');
+    }));
+
+    // Admin Tab 1: Upload PNG/WebP Sticker (auto-compress max 400px PNG)
+    $('inpUploadStickerImg').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 400;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const dataUrl = c.toDataURL('image/png');
+          const name = $('inpCustomStickerName').value.trim() || file.name.replace(/\.[^.]+$/, '');
+          const category = $('selCustomStickerCat').value;
+          state.customStickers.push({ id: 'cst-' + Date.now(), name, category, dataUrl });
+          $('inpCustomStickerName').value = ''; $('inpUploadStickerImg').value = '';
+          saveLocalPacks(); renderStickerLibrary(); renderAdminCustomStickers();
+          showToast(`✅ 已新增貼紙「${name}」，記得去 GitHub 分頁推送同步！`);
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(file);
+    });
+
+    // Admin Tab 1: Paste SVG or Batch JSON
+    const AI_PROMPT = `請幫我為 @gaifong.guide 設計 4 個手繪厚深色描邊（stroke="#1E344B" stroke-width="5"）嘅香港小卡通 SVG 貼紙，主題係：【輸入主題】。
+請只輸出純 JSON 陣列，category 可選 food / transport / festive / deco / custom：
+[
+  { "name": "貼紙名1", "category": "food", "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' width='240' height='240'>...</svg>" }
+]`;
+    $('btnCopyStickerPrompt').addEventListener('click', () => copyTextSafe(AI_PROMPT, '📋 已複製指令！可貼給 Gemini 或 Antigravity 生成'));
+
+    $('btnImportBatchSticker').addEventListener('click', () => {
+      const raw = $('txtBatchSticker').value.trim();
+      if (!raw) return showToast('請先貼上 SVG 或 JSON');
+      try {
+        if (raw.startsWith('<svg')) {
+          const name = $('inpCustomStickerName').value.trim() || '新 SVG 貼紙';
+          const category = $('selCustomStickerCat').value;
+          state.customStickers.push({ id: 'cst-' + Date.now(), name, category, svg: raw });
+        } else {
+          const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const arr = JSON.parse(cleaned);
+          const items = Array.isArray(arr) ? arr : [arr];
+          items.forEach((it, idx) => {
+            if (it.svg || it.dataUrl) {
+              state.customStickers.push({
+                id: it.id || ('cst-' + Date.now() + '-' + idx),
+                name: it.name || '自訂貼紙',
+                category: it.category || 'custom',
+                svg: it.svg, dataUrl: it.dataUrl
+              });
+            }
+          });
+        }
+        $('txtBatchSticker').value = '';
+        saveLocalPacks(); renderStickerLibrary(); renderAdminCustomStickers();
+        showToast('✅ 已匯入貼紙！記得去「🚀 GitHub 雲端同步」推送更新');
+      } catch (err) { showToast('❌ 格式錯誤：' + err.message); }
+    });
+
+    function renderAdminCustomStickers() {
+      $('adminCustomStickerCount').textContent = state.customStickers.length;
+      if (!state.customStickers.length) {
+        $('adminCustomStickerList').innerHTML = '<p class="col-span-full text-slate-400">暫未有自訂貼紙</p>';
+        return;
+      }
+      $('adminCustomStickerList').innerHTML = state.customStickers.map(st => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-[#1E344B]/10">
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="${getStickerSrc(st)}" class="w-9 h-9 object-contain bg-white rounded-lg p-0.5 border border-black/10 shrink-0" />
+            <div class="min-w-0">
+              <div class="font-extrabold text-[#1E344B] truncate">${st.name}</div>
+              <div class="text-[10px] text-slate-500">${st.category}</div>
+            </div>
+          </div>
+          <button type="button" data-del-cst="${st.id}" class="del-cst-btn px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-[11px] shrink-0">刪除</button>
+        </div>`).join('');
+      document.querySelectorAll('.del-cst-btn').forEach(b => b.addEventListener('click', () => {
+        state.customStickers = state.customStickers.filter(x => x.id !== b.dataset.delCst);
+        saveLocalPacks(); renderStickerLibrary(); renderAdminCustomStickers();
+        showToast('🗑️ 已刪除自訂貼紙');
+      }));
+    }
+
+    // Admin Tab 2: Announcement & Templates
+    $('btnSaveBanner').addEventListener('click', () => {
+      const val = $('inpAdminBanner').value.trim(); if (!val) return;
+      state.announcement = val; $('announcementText').textContent = val; $('announcementBar').classList.remove('hidden');
+      saveLocalPacks(); showToast('📢 公告欄已更新（推送 GitHub 後全隊生效）');
+    });
+
+    $('btnAdminSaveNewTpl').addEventListener('click', () => {
+      const name = $('inpNewTplName').value.trim(); if (!name) return showToast('請輸入範本名稱');
+      const tpl = {
+        id: 'tpl-' + Date.now(), emoji: $('inpNewTplEmoji').value.trim() || '✨', name,
+        layout: state.layout, palette: state.palette, ratio: state.ratio,
+        tag: state.tag, title: state.title, subtitle: state.subtitle, date: state.date,
+        location: state.location, transport: state.transport, extra: state.extra, details: state.details,
+        stickers: state.activeStickers.map(({ uid, ...rest }) => rest)
+      };
+      state.templates.push(tpl); state.activeTemplateId = tpl.id;
+      $('inpNewTplName').value = '';
+      saveLocalPacks(); renderTemplateGrid();
+      showToast(`💾 已儲存範本「${name}」（含所有貼紙位置）！`);
+    });
+
+    $('btnAdminDeleteCurTpl').addEventListener('click', () => {
+      if (!state.activeTemplateId) return showToast('請先揀選一個範本');
+      state.templates = state.templates.filter(t => t.id !== state.activeTemplateId);
+      state.activeTemplateId = null; saveLocalPacks(); renderTemplateGrid();
+      showToast('🗑️ 已刪除範本');
+    });
+
+    $('btnAdminResetTpls').addEventListener('click', () => {
+      state.templates = JSON.parse(JSON.stringify(STARTER_TEMPLATES));
+      saveLocalPacks(); renderTemplateGrid(); applyTemplate(state.templates[0], false);
+      showToast('🔄 已還原預設 8 大範本');
+    });
+
+    $('btnSavePin').addEventListener('click', () => {
+      const val = $('inpNewPin').value.trim();
+      if (val.length < 4) return showToast('密碼最少需 4 位');
+      state.adminPin = val; localStorage.setItem(LS_PIN_KEY, val); $('inpNewPin').value = '';
+      showToast('🔑 管理員密碼已更改！');
+    });
+
+    // Admin Tab 3: GitHub REST API Publish + Download packs.json
+    function buildPacksJsonString() {
+      return JSON.stringify({
+        updatedAt: new Date().toISOString(),
+        announcement: state.announcement,
+        customStickers: state.customStickers,
+        templates: state.templates
+      }, null, 2);
+    }
+
+    $('btnDownloadPacksJson').addEventListener('click', () => {
+      const blob = new Blob([buildPacksJsonString()], { type: 'application/json;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = u; a.download = 'packs.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(u), 3000);
+      showToast('⬇️ 已下載 packs.json！可放入 Antigravity 嘅 data/packs.json');
+    });
+
+    $('btnReloadCloud').addEventListener('click', () => loadCloudPacks(false));
+
+    $('btnGhPush').addEventListener('click', async () => {
+      const cfg = saveGhConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        return showToast('❌ 請填寫 GitHub Owner、Repo 同 Token');
+      }
+      const msgEl = $('ghStatusMsg');
+      msgEl.textContent = '⏳ 正在連線 GitHub...';
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.replace(/^\/+/, '')}`;
+      const headers = {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      try {
+        // Step 1: GET current SHA if file exists
+        let sha = undefined;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        } else if (getRes.status !== 404) {
+          const errData = await getRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${getRes.status}`);
+        }
+
+        // Step 2: PUT updated UTF-8 safe base64 JSON
+        msgEl.textContent = '🚀 正在推送 packs.json...';
+        const putBody = {
+          message: `Update packs.json via 街坊 Guide Studio (${new Date().toLocaleString('zh-HK')})`,
+          content: utf8ToBase64(buildPacksJsonString()),
+          branch: cfg.branch
+        };
+        if (sha) putBody.sha = sha;
+
+        const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(putBody) });
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        msgEl.textContent = '✅ 已成功推送到 GitHub！';
+        showToast('☁️ 已推送到 GitHub！約 30–60 秒後全隊打開連結即可看到最新貼紙包');
+      } catch (err) {
+        msgEl.textContent = '❌ 推送失敗：' + err.message;
+        showToast('❌ GitHub 推送失敗，請檢查 Token 權限與 Repo 名稱');
+      }
+    });
+
+    // =========================================================================
+    // 14. ROCK-SOLID MOBILE IMAGE EXPORT
+    // =========================================================================
+    let lastBlob = null;
+    function getExportFilename() {
+      const slug = (state.title || 'poster').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'poster';
+      return `gaifong-guide-${slug}-${state.ratio.replace(':','x')}-${state.exportRes}px.${state.exportFmt}`;
+    }
+
+    function generateExportImage() {
+      const w = state.exportRes, h = state.ratio === '4:5' ? Math.round(w * 1.25) : w;
+      const off = document.createElement('canvas'); off.width = w; off.height = h;
+      renderToContext(off.getContext('2d'), w, h, true); // isExport = true (no selection box!)
+      const mime = state.exportFmt === 'jpg' ? 'image/jpeg' : 'image/png';
+      const dataUrl = state.exportFmt === 'jpg' ? off.toDataURL(mime, 0.92) : off.toDataURL(mime);
+      $('exportedImg').src = dataUrl;
+
+      const bin = atob(dataUrl.split(',')[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      lastBlob = new Blob([arr], { type: mime });
+
+      let canShare = false;
+      try { if (navigator.share && navigator.canShare) canShare = navigator.canShare({ files: [new File([lastBlob], getExportFilename(), { type: mime })] }); } catch (e) {}
+      $('btnNativeShare').classList.toggle('hidden', !canShare);
+    }
+
+    function openExport() { generateExportImage(); $('exportModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+    function closeExport() { $('exportModal').classList.add('hidden'); document.body.style.overflow = ''; }
+
+    $('btnMainExport').addEventListener('click', openExport);
+    $('btnTopExport').addEventListener('click', openExport);
+    $('btnCloseExport').addEventListener('click', closeExport);
+    $('exportModal').addEventListener('click', (e) => { if (e.target === $('exportModal')) closeExport(); });
+
+    document.querySelectorAll('.fmt-btn').forEach(b => b.addEventListener('click', () => {
+      state.exportFmt = b.dataset.fmt;
+      document.querySelectorAll('.fmt-btn').forEach(x => { const a = x === b; x.classList.toggle('bg-[#1E344B]', a); x.classList.toggle('text-white', a); x.classList.toggle('text-[#1E344B]', !a); });
+      generateExportImage();
+    }));
+    document.querySelectorAll('.res-btn').forEach(b => b.addEventListener('click', () => {
+      state.exportRes = Number(b.dataset.res);
+      document.querySelectorAll('.res-btn').forEach(x => { const a = x === b; x.classList.toggle('bg-[#1E344B]', a); x.classList.toggle('text-white', a); x.classList.toggle('text-[#1E344B]', !a); });
+      generateExportImage();
+    }));
+
+    $('btnNativeShare').addEventListener('click', async () => {
+      if (!lastBlob) return;
+      try { await navigator.share({ files: [new File([lastBlob], getExportFilename(), { type: lastBlob.type })], title: 'gaifong.guide poster' }); }
+      catch (e) { if (e.name !== 'AbortError') showToast('請直接長按上方圖片選擇「儲存到相片」'); }
+    });
+
+    $('btnDirectDownload').addEventListener('click', () => {
+      try {
+        const u = URL.createObjectURL(lastBlob);
+        const a = document.createElement('a'); a.href = u; a.download = getExportFilename();
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(u), 4000);
+        showToast('⬇️ 已開始下載！如手機無反應，請長按圖片儲存');
+      } catch (e) { showToast('請直接長按上方圖片儲存'); }
+    });
+
+    // =========================================================================
+    // 15. BOOTSTRAP
+    // =========================================================================
+    loadCloudPacks(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderPreview);
+  </script>
+</body>
+</html>
